@@ -1,25 +1,25 @@
 export interface Skill {
   name: string;
-  /** block colour on the skills staircase, and the text on it */
-  color: string;
+  /** what its monolith is cut from, and the lettering on it */
+  finish: string;
   text: string;
 }
 
-const INK = '#1b1233';
-const WHITE = '#ffffff';
+const DARK = '#17140f';
+const LIGHT = '#fbf6ec';
 
 /** Programming languages only, front step to back step. */
 export const SKILL_ROWS: Skill[][] = [
   [
-    { name: 'TypeScript', color: '#2b4ae0', text: WHITE },
-    { name: 'Python', color: '#fbb02d', text: INK },
-    { name: 'JavaScript', color: '#f0573f', text: WHITE },
+    { name: 'TypeScript', finish: 'steel#3b4754', text: LIGHT },
+    { name: 'Python', finish: 'travertine', text: DARK },
+    { name: 'JavaScript', finish: 'wood', text: LIGHT },
   ],
   [
-    { name: 'Go', color: '#0f9490', text: WHITE },
-    { name: 'Rust', color: '#e8437a', text: WHITE },
+    { name: 'Go', finish: 'concrete', text: DARK },
+    { name: 'Rust', finish: 'corten', text: LIGHT },
   ],
-  [{ name: 'Batch / PS', color: '#54206b', text: WHITE }],
+  [{ name: 'Batch / PS', finish: 'steel#2b2d31', text: LIGHT }],
 ];
 
 export const SKILLS: Skill[] = SKILL_ROWS.flat();

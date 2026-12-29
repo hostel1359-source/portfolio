@@ -37,7 +37,6 @@ export default function RoomPanel() {
         data-show={phase === 'inside' || undefined}
         aria-label={project.title}
         data-lenis-prevent
-        style={{ '--c': spec.wall, '--t': spec.index === 2 ? '#1b1233' : '#ffffff' } as React.CSSProperties}
       >
         <div className="panel__top">
           <h2>{project.title}</h2>

@@ -4,7 +4,9 @@ import { useMemo, useRef } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SKILLS, SKILL_ROWS } from '@/data/skills';
-import { plasterInstanced, spring } from '../materials';
+import { block, metreUV } from '../build';
+import { pbr, spring } from '../materials';
+import type { Kind } from '../surface';
 import { SKILLS_Z } from '../layout';
 import { SKILL_CELLS, type Textures } from '../textures';
 import { rt } from '../store';
@@ -14,7 +16,7 @@ const RISE = 1.85;
 const TREAD = 2.4;
 const o = new THREE.Object3D();
 
-/** A staircase that climbs out of the water, one language per block. */
+/** Monoliths that rise out of the water, one language each, every one cut from a different material. */
 export default function Skills({ tex }: { tex: Textures }) {
   const hovered = useRef(-1);
 
@@ -23,7 +25,7 @@ export default function Skills({ tex }: { tex: Textures }) {
       SKILL_ROWS.flatMap((items, row) =>
         items.map((s, i) => ({
           cell: SKILLS.indexOf(s),
-          color: s.color,
+          skill: s,
           x: (i - (items.length - 1) / 2) * (BW + 0.06),
           z: SKILLS_Z - 0.9 - row * TREAD,
           top: (row + 1) * RISE,
@@ -36,11 +38,16 @@ export default function Skills({ tex }: { tex: Textures }) {
   );
 
   const { boxes, labels } = useMemo(() => {
-    const boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(BW, 8, TREAD), plasterInstanced, blocks.length);
-    boxes.castShadow = boxes.receiveShadow = true;
-    boxes.frustumCulled = false;
-    const c = new THREE.Color();
-    blocks.forEach((b, i) => boxes.setColorAt(i, c.set(b.color)));
+    const geo = metreUV(block(BW, 8, TREAD, 0.03));
+    const boxes = new THREE.Group();
+    blocks.forEach((b, i) => {
+      const [kind, color] = b.skill.finish.split('#');
+      const plain = kind === 'steel';
+      const m = new THREE.Mesh(geo, pbr(plain ? null : (kind as Kind), { color: color ? `#${color}` : '#ffffff', wash: true, ...(plain ? { metal: 0.85, rough: 0.38 } : {}) }));
+      m.castShadow = m.receiveShadow = true;
+      m.userData.i = i;
+      boxes.add(m);
+    });
 
     const g = new THREE.PlaneGeometry(BW - 0.16, ((BW - 0.16) * SKILL_CELLS.h) / SKILL_CELLS.w);
     const cells = new Float32Array(blocks.length * 2);
@@ -76,22 +83,18 @@ export default function Skills({ tex }: { tex: Textures }) {
     let moving = lastSlim.current !== slim;
     lastSlim.current = slim;
     blocks.forEach((b, i) => {
-      const to = rt.p > b.at ? b.top + (hovered.current === i ? 0.34 : 0) : -4.6;
-      [b.y, b.v] = spring(b.y, b.v, to, 46, 9.5, dt);
+      const to = rt.p > b.at ? b.top + (hovered.current === i ? 0.14 : 0) : -4.6;
+      [b.y, b.v] = spring(b.y, b.v, to, 9, 6, dt);
       if (Math.abs(b.v) > 0.001 || Math.abs(b.y - to) > 0.001) moving = true;
-      o.position.set(b.x * slim, b.y - 4, b.z);
-      o.scale.set(slim, 1, 1);
-      o.updateMatrix();
-      boxes.setMatrixAt(i, o.matrix);
+      boxes.children[i].position.set(b.x * slim, b.y - 8, b.z);
+      boxes.children[i].scale.set(slim, 1, 1);
       o.scale.setScalar(slim);
       o.position.set(b.x * slim, b.y - RISE / 2, b.z + TREAD / 2 + 0.012);
       o.updateMatrix();
       labels.setMatrixAt(i, o.matrix);
     });
     if (moving || !settled.current) {
-      boxes.instanceMatrix.needsUpdate = true;
       labels.instanceMatrix.needsUpdate = true;
-      boxes.computeBoundingSphere(); // keeps hover hit-testing honest while blocks move
     }
     settled.current = !moving;
   });
@@ -101,7 +104,7 @@ export default function Skills({ tex }: { tex: Textures }) {
       <primitive
         object={boxes}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
-          hovered.current = e.instanceId ?? -1;
+          hovered.current = e.object.userData.i ?? -1;
         }}
         onPointerOut={() => {
           hovered.current = -1;

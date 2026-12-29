@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque } from 'next/font/google';
+import { Archivo } from 'next/font/google';
 import './globals.css';
 
-const display = Bricolage_Grotesque({
+const display = Archivo({
   subsets: ['latin'],
+  axes: ['wdth'],
   variable: '--font-display',
   display: 'swap',
 });
@@ -13,23 +14,23 @@ const description =
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://manvesh.dev'),
-  title: 'Manvesh, developer',
+  title: 'Manvesh',
   description,
   keywords: ['developer', 'portfolio', 'Manvesh', 'mnvvshu', 'AI agents', 'MCP', 'TypeScript', 'Python', 'Go', 'Rust'],
   authors: [{ name: 'Manvesh', url: 'https://github.com/mnvvshu' }],
   openGraph: {
-    title: 'Manvesh, developer',
+    title: 'Manvesh',
     description,
     url: 'https://manvesh.dev',
     siteName: 'Manvesh',
     type: 'website',
     locale: 'en_US',
   },
-  twitter: { card: 'summary_large_image', title: 'Manvesh, developer', description },
+  twitter: { card: 'summary_large_image', title: 'Manvesh', description },
   robots: { index: true, follow: true },
 };
 
-export const viewport: Viewport = { themeColor: '#f3b6bd', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#0c0f14', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

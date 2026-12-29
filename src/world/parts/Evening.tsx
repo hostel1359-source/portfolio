@@ -4,11 +4,11 @@ import { useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PROJECTS } from '@/data/projects';
-import { damp, smooth } from '../materials';
+import { damp, glowMaterial, smooth } from '../materials';
 import { TOWER_Z } from '../layout';
 import { getUI, rt, setUI } from '../store';
 import type { Textures } from '../textures';
-import { WINDOW, archWindow } from './Architecture';
+import { WINDOW } from './Architecture';
 
 /** Nine repositories, nine lit windows. Click one to open it. */
 export function TowerWindows({ tex }: { tex: Textures }) {
@@ -16,7 +16,7 @@ export function TowerWindows({ tex }: { tex: Textures }) {
   const panes = useMemo(
     () =>
       PROJECTS.slice(0, 9).map((p, i) => {
-        const geo = new THREE.ShapeGeometry(archWindow(WINDOW.w + 0.1, WINDOW.h + 0.05), 20);
+        const geo = new THREE.PlaneGeometry(WINDOW.w, WINDOW.h).translate(0, WINDOW.h / 2, 0);
         const pos = geo.attributes.position;
         const uv = geo.attributes.uv;
         const col = i % 3;
@@ -36,7 +36,7 @@ export function TowerWindows({ tex }: { tex: Textures }) {
     panes.forEach((w, i) => {
       const on = rt.p > w.at ? 1 : 0;
       w.lit = damp(w.lit, on * (hovered.current === i ? 1.25 : 0.98), 7, dt);
-      w.mat.color.setRGB(0.13 + w.lit * 0.87, 0.07 + w.lit * 0.93, 0.3 + w.lit * 0.7);
+      w.mat.color.setRGB(0.03 + w.lit * 1.5, 0.035 + w.lit * 1.42, 0.05 + w.lit * 1.3);
     });
   });
 
@@ -70,9 +70,9 @@ export function TowerWindows({ tex }: { tex: Textures }) {
   );
 }
 
-const LANTERNS = 34;
+const LANTERNS = 26;
 
-/** Paper lanterns drifting around the pier after dark. */
+/** Candle lanterns drifting around the pier after dark. */
 export function Lanterns({ tex }: { tex: Textures }) {
   const spots = useMemo(
     () =>
@@ -88,26 +88,29 @@ export function Lanterns({ tex }: { tex: Textures }) {
   );
   const { body, glow, glowMat, bodyMat } = useMemo(() => {
     const bodyMat = new THREE.MeshBasicMaterial({ color: '#ffb45e' });
-    const body = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.26, 0.42, 6), bodyMat, LANTERNS);
+    const body = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.115, 0.13, 0.26, 20), bodyMat, LANTERNS);
     body.frustumCulled = false;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LANTERNS * 3), 3));
     const glowMat = new THREE.PointsMaterial({
-      map: tex.halo, color: '#ff9a48', size: 3.4, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false,
+      map: tex.halo, color: '#ff9a48', size: 2.1, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false,
     });
     const glow = new THREE.Points(g, glowMat);
     glow.frustumCulled = false;
+    glow.layers.set(1); // glare belongs to the lens: only the candle itself is mirrored in the water
     return { body, glow, glowMat, bodyMat };
   }, [tex]);
   const o = useMemo(() => new THREE.Object3D(), []);
 
   useFrame(() => {
     const on = smooth(0.8, 0.93, rt.p);
+    // strip lights and bollards burn faintly by day, fully at night
+    glowMaterial.color.setRGB(1, 0.62, 0.32).multiplyScalar(0.7 + smooth(0.62, 0.86, rt.p) * 5.5 + (1 - smooth(0, 0.1, rt.p)) * 2.6);
     body.visible = glow.visible = on > 0.01;
     if (!body.visible) return;
     const arr = glow.geometry.attributes.position as THREE.BufferAttribute;
     spots.forEach((q, i) => {
-      const y = -0.3 + Math.sin(rt.time * 0.9 + q.ph) * 0.05;
+      const y = -0.02 + Math.sin(rt.time * 0.9 + q.ph) * 0.05;
       const x = q.x + Math.sin(rt.time * 0.13 + q.ph) * 0.7;
       o.position.set(x, y, q.z);
       o.rotation.set(Math.sin(rt.time * 0.7 + q.ph) * 0.06, q.ph, 0);
@@ -118,8 +121,8 @@ export function Lanterns({ tex }: { tex: Textures }) {
     });
     body.instanceMatrix.needsUpdate = true;
     arr.needsUpdate = true;
-    glowMat.opacity = on * 0.75;
-    bodyMat.color.setRGB(1, 0.46, 0.13).multiplyScalar(0.35 + on * 0.75);
+    glowMat.opacity = on * 0.4;
+    bodyMat.color.setRGB(1, 0.44, 0.13).multiplyScalar(0.2 + on * 4.2 * (0.9 + Math.sin(rt.time * 7) * 0.04));
   });
 
   return (

@@ -14,9 +14,15 @@ import RoomPanel from '@/ui/RoomPanel';
 
 const World = dynamic(() => import('@/world/World'), { ssr: false });
 
-function hasWebGL() {
+function canDraw3D() {
   try {
-    return Boolean(document.createElement('canvas').getContext('webgl2'));
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return false;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    rt.soft = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(chip);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
   } catch {
     return false;
   }
@@ -27,7 +33,7 @@ export default function HomePage() {
   const started = useUI((s) => s.started);
 
   useEffect(() => {
-    if (!hasWebGL()) {
+    if (!canDraw3D()) {
       setWebgl(false);
       return;
     }

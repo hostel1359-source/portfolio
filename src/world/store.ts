@@ -12,6 +12,10 @@ export const rt = {
   mouseY: 0,
   night: 0,
   reduced: false,
+  /** no graphics card behind the browser: everything is drawn by the processor */
+  soft: false,
+  /** seconds since the curtain rose: drives the opening shot */
+  open: 0,
   lenis: null as Lenis | null,
   /** 0 = on the path, 1 = standing in a room */
   roomBlend: 0,
@@ -29,6 +33,8 @@ export type Phase = 'path' | 'entering' | 'inside' | 'leaving';
 
 export interface UI {
   ready: boolean;
+  /** the loading cover has begun to clear: the scene can be seen */
+  seen: boolean;
   started: boolean;
   section: number;
   phase: Phase;
@@ -38,6 +44,7 @@ export interface UI {
 
 let ui: UI = {
   ready: false,
+  seen: false,
   started: false,
   section: 0,
   phase: 'path',

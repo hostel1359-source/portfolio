@@ -3,18 +3,29 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { slab } from '../build';
-import { damp, plaster, plasterInstanced, smooth } from '../materials';
-import { PALETTE, PAV, PAVILIONS, type PavilionSpec } from '../layout';
+import { block, metreUV } from '../build';
+import { brushed, damp, kinetic, pbr, smooth, type Mat } from '../materials';
+import { PAV, PAVILIONS, type PavilionSpec } from '../layout';
 import { enterRoom, getUI, rt } from '../store';
-
-const { bone, coral, marigold } = PALETTE;
 
 const obj = new THREE.Object3D();
 const tint = new THREE.Color();
-const C = Object.fromEntries(
-  Object.entries(PALETTE).map(([k, v]) => [k, new THREE.Color(v)])
-) as Record<keyof typeof PALETTE, THREE.Color>;
+/** Polished tones for rings and spheres. */
+const P = {
+  nickel: new THREE.Color('#d3cec5'),
+  bronze: new THREE.Color('#b98a58'),
+  copper: new THREE.Color('#a8563a'),
+};
+/** Alloys, written as multipliers on the brushed bronze texture (hence values above 1). */
+const C = {
+  nickel: new THREE.Color(0.95, 1.28, 1.88),
+  bronze: new THREE.Color(0.66, 0.56, 0.46),
+  copper: new THREE.Color(0.95, 0.66, 0.66),
+  pewter: new THREE.Color(0.56, 0.73, 1.04),
+  gunmetal: new THREE.Color(0.15, 0.19, 0.27),
+  verdigris: new THREE.Color(0.36, 0.6, 0.84),
+  ink: new THREE.Color(0.08, 0.12, 0.19),
+};
 
 function put(m: THREE.InstancedMesh, i: number, x: number, y: number, z: number, sx: number, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) {
   obj.position.set(x, y, z);
@@ -27,15 +38,15 @@ const flush = (m: THREE.InstancedMesh) => {
   m.instanceMatrix.needsUpdate = true;
   if (m.instanceColor) m.instanceColor.needsUpdate = true;
 };
-const instanced = (g: THREE.BufferGeometry, n: number) => {
-  const m = new THREE.InstancedMesh(g, plasterInstanced, n);
+const instanced = (g: THREE.BufferGeometry, n: number, mat: THREE.Material = brushed) => {
+  const m = new THREE.InstancedMesh(g, mat, n);
   m.castShadow = true;
   m.receiveShadow = true;
   m.frustumCulled = false;
-  for (let i = 0; i < n; i++) m.setColorAt(i, C.bone);
+  for (let i = 0; i < n; i++) m.setColorAt(i, C.nickel);
   return m;
 };
-const box = () => new THREE.BoxGeometry(1, 1, 1);
+const box = () => block(1, 1, 1, 0.022).translate(0, -0.5, 0);
 
 type Tick = (t: number) => void;
 type Sculpture = { object: THREE.Object3D; tick: Tick };
@@ -61,7 +72,7 @@ function selfRepair(): Sculpture {
         const jitter = isBad && f < 0.22 ? Math.sin(t * 60) * 0.015 : 0;
         const fall = isBad ? smooth(0.42, 0.62, f) : 0;
         put(m, i, x * S * k + jitter, y * S * (isBad ? k : 1) - fall * 1.1, z * S * k, S * 0.93 * (1 - fall));
-        tint.copy(i % 2 ? C.bone : C.marigold);
+        tint.copy(i % 2 ? C.gunmetal : C.bronze);
         if (isBad) tint.lerp(C.ink, smooth(0, 0.14, f));
         m.setColorAt(i, tint);
       }
@@ -70,7 +81,7 @@ function selfRepair(): Sculpture {
       const inn = 1 - smooth(0.56, 0.86, f);
       const k = 1 + inn * 1.7;
       put(m, 27, x * S * k, y * S * k + inn * 0.7, z * S * k, S * 0.93 * smooth(0.54, 0.66, f), undefined, undefined, 0, inn * 3);
-      tint.copy(C.cobalt).lerp(bad % 2 ? C.bone : C.marigold, smooth(0.88, 1, f));
+      tint.copy(C.nickel).lerp(bad % 2 ? C.gunmetal : C.bronze, smooth(0.88, 1, f));
       m.setColorAt(27, tint);
       flush(m);
     },
@@ -80,8 +91,8 @@ function selfRepair(): Sculpture {
 /** HydraHarness: seven checks in a ring. The ball only stays gold if every gate passes it. */
 function sevenChecks(): Sculpture {
   const g = new THREE.Group();
-  const rings = instanced(new THREE.TorusGeometry(0.44, 0.085, 14, 40), 7);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.21, 28, 20), plaster(marigold));
+  const rings = instanced(new THREE.TorusGeometry(0.44, 0.034, 20, 96), 7, kinetic);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.21, 40, 28), pbr(null, { color: '#e0aa62', metal: 1, rough: 0.12 }));
   ball.castShadow = true;
   g.add(rings, ball);
   const R = 1.35;
@@ -96,7 +107,7 @@ function sevenChecks(): Sculpture {
         const since = f * 7 - (i + 0.5);
         const hit = since > 0 && since < 0.7 ? 1 - since / 0.7 : 0;
         put(rings, i, Math.cos(b) * R, Math.sin(b * 2) * 0.24, Math.sin(b) * R, 1 + hit * 0.28, undefined, undefined, 0, -b, 0);
-        tint.copy(C.bone).lerp(C.coral, smooth(0, 0.12, since) * (1 - smooth(0.97, 1, f)));
+        tint.copy(P.nickel).lerp(P.copper, smooth(0, 0.12, since) * (1 - smooth(0.97, 1, f)));
         rings.setColorAt(i, tint);
       }
       ball.position.set(Math.cos(a) * R, Math.sin(a * 2) * 0.24, Math.sin(a) * R);
@@ -109,12 +120,12 @@ function sevenChecks(): Sculpture {
 function modules(): Sculpture {
   const m = instanced(box(), 14);
   const parts: { p: number[]; s: number[]; c: THREE.Color }[] = [];
-  [C.cobalt, C.coral, C.teal].forEach((c, i) => parts.push({ p: [0, -0.78 + i * 0.78, 0.47], s: [1.9, 0.72, 0.72], c }));
+  [C.gunmetal, C.copper, C.verdigris].forEach((c, i) => parts.push({ p: [0, -0.78 + i * 0.78, 0.47], s: [1.9, 0.72, 0.72], c }));
   for (let i = 0; i < 11; i++) {
     const col = i % 4;
     const row = Math.floor(i / 4);
     const wide = row === 2 ? 1.9 / 3 : 1.9 / 4;
-    parts.push({ p: [-0.95 + wide * (col + 0.5), -0.78 + row * 0.78, -0.33], s: [wide - 0.05, 0.72, 0.72], c: i % 2 ? C.bone : C.rosa });
+    parts.push({ p: [-0.95 + wide * (col + 0.5), -0.78 + row * 0.78, -0.33], s: [wide - 0.05, 0.72, 0.72], c: i % 2 ? C.nickel : C.pewter });
   }
   return {
     object: m,
@@ -134,10 +145,10 @@ function modules(): Sculpture {
 /** ForgeQueue: five workers, a queue circling above. One crashes; its job is picked up by the next. */
 function workers(): Sculpture {
   const g = new THREE.Group();
-  const col = instanced(new THREE.CylinderGeometry(0.3, 0.3, 1, 32), 5);
-  const jobs = instanced(new THREE.SphereGeometry(0.17, 20, 14), 9);
+  const col = instanced(new THREE.CylinderGeometry(0.3, 0.3, 1, 56), 5);
+  const jobs = instanced(new THREE.SphereGeometry(0.17, 40, 28), 9, kinetic);
   g.add(col, jobs);
-  const tones = [C.coral, C.marigold, C.rosa, C.cobalt, C.bone];
+  const tones = [C.copper, C.bronze, C.pewter, C.gunmetal, C.nickel];
   return {
     object: g,
     tick: (t) => {
@@ -164,7 +175,7 @@ function workers(): Sculpture {
         const land = -1.05 + height[w] + 0.17;
         const y = lift + (land - lift) * over * (w === dead ? 1 - down : 1);
         put(jobs, j, Math.cos(a) * 0.92, y, Math.sin(a) * 0.92, 1);
-        jobs.setColorAt(j, tint.copy(C.bone).lerp(C.marigold, over));
+        jobs.setColorAt(j, tint.copy(P.nickel).lerp(P.bronze, over));
       }
       flush(col);
       flush(jobs);
@@ -180,20 +191,15 @@ function Room({ v }: { v: PavilionSpec }) {
   const swing = useRef(0);
   const hover = useRef(false);
 
-  const { art, slabGeo, hitGeo } = useMemo(() => {
+  const { art, slabGeo, hitGeo, doorMat, pull } = useMemo(() => {
     const w = PAV.doorW - 0.1;
-    const s = new THREE.Shape();
-    const r = w / 2;
-    const h = PAV.doorH - 0.06;
-    s.moveTo(-r, 0.02);
-    s.lineTo(-r, h - r);
-    s.absarc(0, h - r, r, Math.PI, 0, true);
-    s.lineTo(r, 0.02);
-    s.closePath();
-    // hinged at its left edge
-    const leaf = slab(s, 0.14, 0.02).translate(r, 0, 0);
-    return { art: MAKERS[v.index % MAKERS.length](), slabGeo: leaf, hitGeo: new THREE.PlaneGeometry(PAV.w, PAV.h).translate(0, PAV.h / 2, 0) };
-  }, [v.index]);
+    const h = PAV.doorH - 0.04;
+    const leaf = metreUV(block(w, h, 0.12, 0.012)).translate(w / 2, 0.02, 0); // hinged at its left edge
+    const [finish, color] = v.door.split('#') as [Mat, string | undefined];
+    const doorMat = finish === 'steel' ? pbr(null, { color: `#${color}`, metal: 0.8, rough: 0.4 }) : pbr(finish as 'wood' | 'bronze', { color: finish === 'wood' ? '#ffffff' : '#8f8074' });
+    const pull = pbr(null, { color: '#1a1a1b', metal: 0.9, rough: 0.35 });
+    return { art: MAKERS[v.index % MAKERS.length](), slabGeo: leaf, doorMat, pull, hitGeo: new THREE.PlaneGeometry(PAV.w, PAV.h).translate(0, PAV.h / 2, 0) };
+  }, [v.index, v.door]);
 
   useFrame((s, dt) => {
     const dz = Math.abs(s.camera.position.z - v.z);
@@ -225,9 +231,9 @@ function Room({ v }: { v: PavilionSpec }) {
         {/* hinged on the outer jamb (mirrored on left-hand rooms), so it folds away from the view */}
         <group position={[-v.side * (PAV.doorShift + PAV.doorW / 2 - 0.05), 0, PAV.d / 2 - 0.2]} scale={[v.side, 1, 1]}>
         <group ref={door}>
-          <mesh geometry={slabGeo} material={plaster(v.door)} castShadow receiveShadow />
-          <mesh position={[PAV.doorW - 0.45, 1.9, 0.12]} material={plaster(v.door === bone ? coral : bone)}>
-            <sphereGeometry args={[0.1, 20, 14]} />
+          <mesh geometry={slabGeo} material={doorMat} castShadow receiveShadow />
+          <mesh position={[PAV.doorW - 0.36, 1.75, 0.13]} material={pull} castShadow>
+            <boxGeometry args={[0.045, 2.2, 0.045]} />
           </mesh>
         </group>
         </group>

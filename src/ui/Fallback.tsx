@@ -4,7 +4,7 @@ import { PERSONAL } from '@/data/personal';
 import { PROJECTS } from '@/data/projects';
 import { SKILLS } from '@/data/skills';
 
-/** The same content as a plain page, for browsers without WebGL. */
+/** The same content as a plain page, only for browsers that cannot draw 3D at all. */
 export default function Fallback() {
   return (
     <main className="plain">

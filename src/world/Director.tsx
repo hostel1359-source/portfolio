@@ -5,15 +5,15 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { day, setHour } from './daylight';
-import { PALETTE, PAV, PAVILIONS, samplePath, sectionAt } from './layout';
-import { clamp01, damp, plasterUniforms, smooth } from './materials';
-import { water } from './parts/SkyWater';
+import { HOST, OPENING, PAV, PAVILIONS, samplePath, sectionAt } from './layout';
+import { clamp01, damp, smooth } from './materials';
+import { governor, quality, useQuality } from './quality';
 import { getUI, leaveRoom, rt, setUI, subscribe } from './store';
 
 const FOV = { wide: 44, narrow: 60, room: 56 };
 const ORBIT_R = 3.55;
 const EYE = 2.35;
-const INK = new THREE.Color(PALETTE.ink);
+const INK = new THREE.Color('#0c0f14');
 
 /**
  * The only per-frame controller: scroll, camera, light and captions all advance here,
@@ -23,7 +23,6 @@ export default function Director() {
   const { camera, scene, gl, size } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
   const sun = useRef<THREE.DirectionalLight>(null);
-  const hemi = useRef<THREE.HemisphereLight>(null);
 
   const v = useMemo(
     () => ({
@@ -37,18 +36,29 @@ export default function Director() {
       lastP: -1,
       mx: 0,
       my: 0,
-      slow: 0,
-      level: 0,
+      frame: 0,
       settle: 0,
       shade: new THREE.Color(),
       shadeCss: '',
+      led: false,
     }),
     []
   );
 
+  const watch = useMemo(governor, []);
+  const { shadow } = useQuality();
   useEffect(() => {
-    scene.fog = new THREE.Fog('#ffffff', 48, 260);
-  }, [scene]);
+    const l = sun.current;
+    if (!l || l.shadow.mapSize.x === shadow) return;
+    l.shadow.mapSize.set(shadow, shadow);
+    l.shadow.map?.dispose();
+    l.shadow.map = null;
+    gl.shadowMap.needsUpdate = true;
+  }, [shadow, gl]);
+
+  useEffect(() => {
+    cam.layers.enable(1); // paving, hidden from the mirror pass
+  }, [cam]);
 
   // ---------- walking in and out of rooms ----------
   useEffect(() => {
@@ -163,6 +173,14 @@ export default function Director() {
 
     // 1. scroll
     rt.lenis?.raf(performance.now());
+    if (ui.started) rt.open += Math.min(delta, 0.25); // real seconds, also when frames are slow
+    // the name is cracking: walk the visitor in, once, unless they are already moving
+    if (!v.led && ui.started && rt.open > OPENING) {
+      v.led = true;
+      if (rt.lenis && !rt.reduced && rt.target < 0.002 && ui.phase === 'path' && !ui.archive && !document.querySelector('[aria-expanded="true"]')) {
+        rt.lenis.scrollTo(HOST.rest * rt.max, { duration: 6.4, easing: (t: number) => 0.5 - Math.cos(Math.PI * t) / 2 });
+      }
+    }
     const y = rt.lenis ? rt.lenis.animatedScroll : window.scrollY;
     rt.target = clamp01(y / rt.max);
     rt.p = Math.abs(rt.target - rt.p) < 1e-6 ? rt.target : damp(rt.p, rt.target, rt.reduced ? 60 : 13, dt);
@@ -173,12 +191,7 @@ export default function Director() {
       v.lastP = p;
       setHour(p);
       rt.night = day.night;
-      plasterUniforms.uNight.value = smooth(0.45, 1, day.night);
-      if (scene.fog) (scene.fog as THREE.Fog).color.copy(day.horizon);
-      if (hemi.current) {
-        hemi.current.color.copy(day.sky);
-        hemi.current.groundColor.copy(day.ground);
-      }
+      scene.environmentIntensity = day.envI;
       if (sun.current) {
         sun.current.color.copy(day.sun);
         sun.current.intensity = day.sunI;
@@ -191,7 +204,7 @@ export default function Director() {
       }
       // the header has no bar of its own, just a deeper shade of whatever sky is overhead
       if (rt.barEl) {
-        const shade = `#${v.shade.copy(day.zenith).lerp(INK, 0.62).getHexString()}`;
+        const shade = `#${v.shade.copy(day.zenith).lerp(INK, 0.7).getHexString()}`;
         if (shade !== v.shadeCss) rt.barEl.style.setProperty('--shade', (v.shadeCss = shade));
       }
     }
@@ -214,7 +227,18 @@ export default function Director() {
     const narrow = clamp01((1.7 - aspect) / 1.24);
     rt.narrow = narrow;
     samplePath(p, narrow, v.pos, v.look);
-    v.mx = damp(v.mx, rt.reduced ? 0 : rt.mouseX, 3.2, dt);
+    // on a phone the details cover the lower half: tip down so the moonlit water shows above them
+    v.look.y -= 2.3 * smooth(0.45, 0.9, narrow) * smooth(0.95, 1, p);
+    // the opening shot starts wide and settles in front of the name
+    const wide = rt.reduced ? 0 : (1 - smooth(0.2, OPENING + 0.6, rt.open)) * (1 - smooth(0, 0.03, p));
+    if (wide > 0) {
+      v.pos.x += 2.6 * wide;
+      v.pos.y += 1.5 * wide;
+      v.pos.z += (narrow > 0.5 ? 5 : 8.5) * wide;
+      v.look.y += 1.5 * wide;
+    }
+    // less of it in a narrow window, where the subject would lean out of the picture
+    v.mx = damp(v.mx, rt.reduced ? 0 : rt.mouseX * (1 - narrow * 0.85), 3.2, dt);
     v.my = damp(v.my, rt.reduced ? 0 : rt.mouseY, 3.2, dt);
     const walk = 1 - rt.roomBlend;
     // a small sideways lean gives parallax without swinging the subject off screen
@@ -247,8 +271,6 @@ export default function Director() {
       v.look.lerp(v.rLook, smooth(0.02, 0.55, t));
     }
     rt.roomBlend = blend;
-    // eyes adjust indoors
-    if (hemi.current) hemi.current.intensity = day.hemiI * (1 + blend * 0.55);
     cam.position.copy(v.pos);
     cam.lookAt(v.look);
 
@@ -277,41 +299,33 @@ export default function Director() {
       v.anchor.x = Math.round(v.anchor.x / step) * step;
       v.anchor.z = Math.round(v.anchor.z / step) * step;
       l.target.position.copy(v.anchor);
-      l.position.copy(day.light).multiplyScalar(46).add(v.anchor);
+      l.position.copy(day.light).multiplyScalar(70).add(v.anchor);
       l.target.updateMatrixWorld();
     }
 
-    // 5. quality governor: only ever steps down, one cheap switch at a time, never back and forth
-    // (a covered or unfocused window is throttled by the browser, which says nothing about this machine)
-    if (!ui.started || delta > 0.12 || !document.hasFocus()) v.slow = Math.min(v.slow, 0);
-    else {
-      v.slow = delta > 1 / 46 ? v.slow + delta : Math.max(0, v.slow - delta * 0.8);
-      if (v.slow > 1.6 && v.level < 3) {
-        v.slow = -1;
-        v.level++;
-        // text stays readable: give up the extra sharpness and the reflections long before real resolution
-        if (v.level === 1) gl.setPixelRatio(Math.min(gl.getPixelRatio(), Math.max(1, gl.getPixelRatio() * 0.75)));
-        if (v.level === 2) water.mirror = 0;
-        if (v.level === 3) gl.setPixelRatio(Math.min(gl.getPixelRatio(), 0.9));
-      }
-    }
+    // 5. shadows are redrawn every other frame at most: at walking pace nobody can tell
+    const q = quality();
+    gl.shadowMap.autoUpdate = false;
+    if (v.frame++ % q.shadowEvery === 0) gl.shadowMap.needsUpdate = true;
+    watch(delta, ui.started && !document.hidden && !rt.soft);
   }, -1);
 
   return (
     <>
-      <hemisphereLight ref={hemi} />
       <directionalLight
         ref={sun}
         castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.045}
+        shadow-mapSize-width={4096}
+        shadow-mapSize-height={4096}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.035}
+        shadow-radius={2.2}
         shadow-camera-left={-27}
         shadow-camera-right={27}
         shadow-camera-top={24}
         shadow-camera-bottom={-24}
         shadow-camera-near={1}
-        shadow-camera-far={110}
+        shadow-camera-far={170}
       />
     </>
   );

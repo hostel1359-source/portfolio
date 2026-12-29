@@ -3,7 +3,8 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { damp, plaster, smooth } from '../materials';
+import { metreUV } from '../build';
+import { damp, pbr, smooth } from '../materials';
 import { BOOK, PALETTE } from '../layout';
 import { rt } from '../store';
 import type { Textures } from '../textures';
@@ -27,7 +28,7 @@ export default function Book({ tex }: { tex: Textures }) {
     leaf.computeVertexNormals();
     return {
       leaf,
-      board: new THREE.BoxGeometry(W, H, 0.09).translate(W / 2, 0, 0),
+      board: metreUV(new THREE.BoxGeometry(W, H, 0.09).translate(W / 2, 0, 0).toNonIndexed()),
       face: new THREE.PlaneGeometry(W, H),
       block: new THREE.BoxGeometry(W - 0.14, H - 0.2, 0.2).translate((W - 0.14) / 2, 0, 0.14),
     };
@@ -38,11 +39,11 @@ export default function Book({ tex }: { tex: Textures }) {
     pageL.wrapS = THREE.RepeatWrapping;
     pageL.repeat.x = -1; // seen from behind the leaf
     return {
-      board: plaster(PALETTE.coral),
-      paper: new THREE.MeshLambertMaterial({ color: PALETTE.bone, side: THREE.DoubleSide }),
-      cover: new THREE.MeshLambertMaterial({ map: tex.cover }),
-      left: new THREE.MeshLambertMaterial({ map: pageL, side: THREE.BackSide }),
-      right: new THREE.MeshLambertMaterial({ map: tex.pageR }),
+      board: pbr('linen', { color: '#4a4f57' }),
+      paper: pbr(null, { color: PALETTE.paper, rough: 0.9, extra: { side: THREE.DoubleSide } }),
+      cover: pbr(null, { rough: 0.6, extra: { map: tex.cover, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 } }),
+      left: pbr(null, { rough: 0.88, extra: { map: pageL, side: THREE.BackSide } }),
+      right: pbr(null, { rough: 0.88, extra: { map: tex.pageR } }),
     };
   }, [tex]);
 

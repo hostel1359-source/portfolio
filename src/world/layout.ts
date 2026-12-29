@@ -8,7 +8,7 @@ export const PAGE_VH = 1500;
 
 export const SECTIONS = [
   { id: 'hero', label: 'Start', start: 0, rest: 0 },
-  { id: 'about', label: 'About', start: 0.1, rest: 0.158 },
+  { id: 'about', label: 'About', start: 0.082, rest: 0.158 },
   { id: 'projects', label: 'Projects', start: 0.215, rest: 0.27 },
   { id: 'skills', label: 'Skills', start: 0.715, rest: 0.768 },
   { id: 'repos', label: 'Repos', start: 0.835, rest: 0.885 },
@@ -22,19 +22,13 @@ export function sectionAt(p: number): number {
 }
 
 export const PALETTE = {
-  bone: '#f8ecdd',
-  salmon: '#f79a84',
-  coral: '#f0573f',
-  rosa: '#e8437a',
-  marigold: '#fbb02d',
-  cobalt: '#2b4ae0',
-  teal: '#0f9490',
-  plum: '#54206b',
-  ink: '#1b1233',
+  paper: '#ece7de',
+  ink: '#121315',
+  bronze: '#c9a37a',
 } as const;
 
 // ---------- pavilions (one per featured project) ----------
-export const PAV = { w: 10, d: 8.6, h: 6.2, front: 5.2, doorW: 2.6, doorH: 4.3, doorShift: 2.5 };
+export const PAV = { w: 10, d: 8.6, h: 5.7, front: 5.2, doorW: 2.6, doorH: 3.9, doorShift: 2.5 };
 
 export interface PavilionSpec {
   id: string;
@@ -44,16 +38,19 @@ export interface PavilionSpec {
   x: number;
   doorZ: number;
   rest: number;
+  /** finishes: facade, back wall, door */
   wall: string;
   back: string;
   door: string;
+  /** lettering on the facade */
+  text: string;
 }
 
 const LOOKS = [
-  { wall: PALETTE.coral, back: PALETTE.marigold, door: PALETTE.cobalt },
-  { wall: PALETTE.cobalt, back: PALETTE.salmon, door: PALETTE.marigold },
-  { wall: PALETTE.marigold, back: PALETTE.rosa, door: PALETTE.plum },
-  { wall: PALETTE.teal, back: PALETTE.coral, door: PALETTE.bone },
+  { wall: 'concrete', back: 'corten', door: 'wood', text: '#1b1b1c' },
+  { wall: 'travertine', back: 'wood', door: 'bronze', text: '#241c15' },
+  { wall: 'corten', back: 'concrete', door: 'steel#2a2b2d', text: '#f3e7d6' },
+  { wall: 'concrete#8f8b86', back: 'travertine', door: 'wood', text: '#f1ece3' },
 ];
 
 export const PAVILIONS: PavilionSpec[] = CORRIDOR_PROJECTS.map((project, index) => {
@@ -72,6 +69,10 @@ export const PAVILIONS: PavilionSpec[] = CORRIDOR_PROJECTS.map((project, index) 
   };
 });
 
+/** The man who waves you in, just behind the name. */
+export const HOST = { x: 0.85, z: -13.8, rest: 0.1 };
+/** Length of the opening, seconds: the camera settles on the name, it cracks, the walk begins. */
+export const OPENING = 3.4;
 export const BOOK = { x: 3.3, z: -30.5 };
 export const GALLERY_Z = -124;
 export const SKILLS_Z = -146;
@@ -93,9 +94,11 @@ interface Key {
 
 const KEYS: Key[] = [
   { p: 0, pos: [-5.4, 1.9, 21.6], look: [-0.5, 1.75, 0], pull: 23 },
-  { p: 0.045, pos: [-1.5, 3.3, 9], look: [0, 3.2, -4], pull: 6 },
-  { p: 0.075, pos: [0, 3.8, 0.6], look: [0.3, 3, -12] },
-  { p: 0.11, pos: [0.2, 2.7, -10], look: [2, 2.4, -30] },
+  { p: 0.042, pos: [-1.6, 2.2, 10.5], look: [0.2, 1.9, -8], pull: 6 },
+  { p: 0.07, pos: [-0.1, 1.95, 1], look: [0.8, 1.6, -13.8] },
+  { p: 0.094, pos: [-0.75, 1.72, -9.2], look: [0.3, 1.34, -13.8] },
+  { p: 0.106, pos: [-0.85, 1.72, -9.9], look: [0.3, 1.36, -13.9] },
+  { p: 0.126, pos: [-1.3, 2.0, -14.8], look: [1.3, 2.2, -29] },
   { p: 0.15, pos: [-0.2, 2.25, -20.6], look: [0.9, 2.3, -30.5], pull: 2.5 },
   { p: 0.172, pos: [-0.8, 2.2, -22.4], look: [0.7, 2.3, -31.5], pull: 2 },
   { p: 0.215, pos: [-0.9, 2, -36], look: [1.5, 2.2, -50] },

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { PERSONAL } from '@/data/personal';
 import { CORRIDOR_PROJECTS, PROJECTS } from '@/data/projects';
 import { SKILLS } from '@/data/skills';
-import { PAVILIONS } from '@/world/layout';
+import { HOST, PAVILIONS } from '@/world/layout';
 import { enterRoom, goTo, rt, setUI } from '@/world/store';
 
 /**
@@ -89,19 +89,24 @@ export default function Captions() {
 
   return (
     <main className="caps">
-      <Caption label="Introduction" from={-1} to={0.024} rest={0} className="cap--card cap--left cap--hero" style={{ '--c': '#f8ecdd', '--t': '#1b1233' } as React.CSSProperties}>
-        <h1 className="sr-only">Manvesh, developer</h1>
+      <Caption label="Introduction" from={-1} to={0.016} rest={0} className="cap--card cap--left">
+        <h1 className="sr-only">Manvesh</h1>
         <p className="lede">I build AI agents that fix and test code, and the systems that keep them honest.</p>
         <div className="row">
-          <button type="button" className="btn" onClick={() => goTo(0.158)}>
+          <button type="button" className="btn" onClick={() => goTo(HOST.rest)}>
             Start walking
           </button>
           <span>or just scroll</span>
         </div>
       </Caption>
 
-      <Caption label="About" from={0.138} to={0.182} rest={0.158} className="cap--card cap--left" style={{ '--c': '#f8ecdd', '--t': '#1b1233' } as React.CSSProperties}>
+      <Caption label="Greeting" from={0.088} to={0.112} rest={HOST.rest} className="cap--card cap--left">
         <h2>Hi, I&rsquo;m Manvesh.</h2>
+        <p>Come on in, I&rsquo;ll show you what I&rsquo;ve been building.</p>
+      </Caption>
+
+      <Caption label="About" from={0.138} to={0.182} rest={0.158} className="cap--card cap--left">
+        <h2>What I do</h2>
         <p>{PERSONAL.bio.replace(/^Hi, I'm Manvesh\.\s*/, '')}</p>
         <ul className="sr-only">
           {PERSONAL.interests.map((i) => (
@@ -112,7 +117,6 @@ export default function Captions() {
 
       {PAVILIONS.map((v, i) => {
         const p = CORRIDOR_PROJECTS[i];
-        const onLight = v.index === 2;
         return (
           <Caption
             key={v.id}
@@ -121,7 +125,6 @@ export default function Captions() {
             to={v.rest + 0.028}
             rest={v.rest}
             className={`cap--card ${v.side === 1 ? 'cap--left' : 'cap--right'}`}
-            style={{ '--c': v.wall, '--t': onLight ? '#1b1233' : '#ffffff' } as React.CSSProperties}
           >
             <h2>{p.title}</h2>
             <p>{p.description}.</p>
@@ -151,7 +154,7 @@ export default function Captions() {
         </ul>
       </Caption>
 
-      <Caption label="Repositories" from={0.862} to={0.908} rest={0.885} className="cap--card cap--left" style={{ '--c': '#1b1233', '--t': '#f8ecdd' } as React.CSSProperties}>
+      <Caption label="Repositories" from={0.862} to={0.908} rest={0.885} className="cap--card cap--left">
         <h2>Nine repos, lights on</h2>
         <p>
           {live
@@ -174,9 +177,7 @@ export default function Captions() {
         <dl className="details">
           <div>
             <dt>Name</dt>
-            <dd>
-              {PERSONAL.name}, {PERSONAL.title.toLowerCase()}
-            </dd>
+            <dd>{PERSONAL.name}</dd>
           </div>
           <div>
             <dt>Email</dt>
@@ -198,7 +199,7 @@ export default function Captions() {
           </div>
         </dl>
         <div className="row">
-          <a className="btn btn--sun" href={`mailto:${PERSONAL.email}`}>
+          <a className="btn" href={`mailto:${PERSONAL.email}`}>
             Email me
           </a>
           <button type="button" className="link" onClick={copyEmail}>

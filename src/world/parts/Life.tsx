@@ -3,31 +3,49 @@
 import { useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { plasterInstanced } from '../materials';
-import { PALETTE } from '../layout';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { pbr } from '../materials';
 import { rt } from '../store';
 
 const o = new THREE.Object3D();
 
-/** Folded paper boats and a flock of birds: small movement so the place never looks frozen. */
+/** Yachts at anchor in the distance and gulls overhead: small movement so the place never looks frozen. */
 export default function Life() {
   const boats = useMemo(() => {
-    const v = [
-      // hull sides
-      [-1, 0.42, 0], [-0.55, 0, 0.16], [0.55, 0, 0.16], [-1, 0.42, 0], [0.55, 0, 0.16], [1, 0.42, 0], [-1, 0.42, 0], [1, 0.42, 0], [0, 0.3, 0.42],
-      [1, 0.42, 0], [0.55, 0, -0.16], [-0.55, 0, -0.16], [1, 0.42, 0], [-0.55, 0, -0.16], [-1, 0.42, 0], [1, 0.42, 0], [-1, 0.42, 0], [0, 0.3, -0.42],
-      // sail
-      [-0.42, 0.3, 0.05], [0.42, 0.3, 0.05], [0, 1.05, 0], [0.42, 0.3, -0.05], [-0.42, 0.3, -0.05], [0, 1.05, 0],
-    ].flat();
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3));
-    g.computeVertexNormals();
     const spots = [
-      [-9, 9, 1.1], [8, 11, 0.8], [-10, -19, 1.2], [14, -20, 0.9], [-9, -48, 1.1], [10, -66, 0.9], [-12, -84, 1], [9.5, -101, 1.1], [-13, -136, 1.2], [14, -138, 0.9], [-7, -170, 1], [9, -198, 0.9],
+      [-74, -44, 1.1, 0.5], [92, -96, 1.2, 2.2], [-108, -150, 1.25, 4.1], [70, -262, 1.2, 1.2], [-58, -300, 1.3, 5.4], [30, -400, 1.3, 0.3],
     ];
-    const m = new THREE.InstancedMesh(g, plasterInstanced, spots.length);
-    const c = new THREE.Color();
-    spots.forEach((_, i) => m.setColorAt(i, c.set([PALETTE.bone, PALETTE.coral, PALETTE.bone, PALETTE.marigold][i % 4])));
+    // hull: pointed bow, flat stern
+    const hull = new THREE.Shape();
+    hull.moveTo(0, 6);
+    hull.quadraticCurveTo(1.7, 2.5, 1.55, -5);
+    hull.lineTo(-1.55, -5);
+    hull.quadraticCurveTo(-1.7, 2.5, 0, 6);
+    const parts: [THREE.BufferGeometry, string][] = [
+      [new THREE.ExtrudeGeometry(hull, { depth: 1.25, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.1, bevelSegments: 2, curveSegments: 14 }).rotateX(Math.PI / 2).translate(0, 1.0, 0), '#e8e6e0'],
+      [new THREE.BoxGeometry(1.7, 0.55, 3.6).translate(0, 1.35, 0.8), '#cfcac0'],
+      [new THREE.CylinderGeometry(0.05, 0.08, 15, 8).translate(0, 8.4, -0.9), '#9a9a98'],
+      [new THREE.CylinderGeometry(0.05, 0.05, 5.4, 8).rotateX(Math.PI / 2).translate(0, 2.4, 1.8), '#9a9a98'],
+    ];
+    const sail = new THREE.PlaneGeometry(1, 1, 8, 12);
+    const p = sail.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const v = p.getY(i) + 0.5;
+      const u = (p.getX(i) + 0.5) * (1 - v * 0.96);
+      p.setXYZ(i, Math.sin(u * 3.1) * 0.55 * (1 - v), 2.7 + v * 12.6, -0.8 + u * 5.1);
+    }
+    sail.computeVertexNormals();
+    parts.push([sail, '#f1ede2']);
+    const geo = mergeGeometries(
+      parts.map(([g, c]) => {
+        const f = g.index ? g.toNonIndexed() : g;
+        const col = new THREE.Color(c);
+        const n = f.attributes.position.count;
+        f.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => [col.r, col.g, col.b][i % 3]), 3));
+        return f;
+      })
+    )!;
+    const m = new THREE.InstancedMesh(geo, pbr(null, { vertexColors: true, rough: 0.55, extra: { side: THREE.DoubleSide } }), spots.length);
     m.frustumCulled = false;
     return { m, spots };
   }, []);
@@ -38,7 +56,7 @@ export default function Life() {
       'position',
       new THREE.BufferAttribute(new Float32Array([0, 0, -0.22, 0, 0, 0.2, -1, 0, 0.12, 0, 0, -0.22, 1, 0, 0.12, 0, 0, 0.2]), 3)
     );
-    const n = 15;
+    const n = 11;
     const seed = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) {
       const r = (k: number) => Math.abs(Math.sin((i + 1) * k) * 43758.5) % 1;
@@ -46,14 +64,14 @@ export default function Life() {
     }
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4));
     g.instanceCount = n;
-    const uniforms = { uTime: { value: 0 }, uOrigin: { value: new THREE.Vector3() }, uInk: { value: new THREE.Color(PALETTE.ink) } };
+    const uniforms = { uTime: { value: 0 }, uOrigin: { value: new THREE.Vector3() }, uInk: { value: new THREE.Color('#23262b') } };
     const mat = new THREE.ShaderMaterial({
       uniforms,
       side: THREE.DoubleSide,
       vertexShader: `
         attribute vec4 aSeed; uniform float uTime; uniform vec3 uOrigin;
         void main(){
-          vec3 p = position * 0.42;
+          vec3 p = position * 0.34;
           p.y += abs(position.x) * sin(uTime * (6.5 + sin(aSeed.w)) + aSeed.w * 3.0) * 0.24;
           float c = cos(-0.9), s = sin(-0.9);
           p.xz = mat2(c, -s, s, c) * p.xz;
@@ -70,10 +88,10 @@ export default function Life() {
   }, []);
 
   useFrame((s) => {
-    boats.spots.forEach(([x, z, k], i) => {
-      const t = rt.time;
-      o.position.set(x + Math.sin(t * 0.11 + i) * 1.4, -0.56 + Math.sin(t * 0.9 + i) * 0.035, z + Math.cos(t * 0.09 + i * 2) * 1);
-      o.rotation.set(Math.sin(t * 0.8 + i) * 0.05, i * 1.3 + Math.sin(t * 0.1 + i) * 0.4, Math.sin(t * 0.65 + i * 2) * 0.06);
+    const t = rt.time;
+    boats.spots.forEach(([x, z, k, r], i) => {
+      o.position.set(x + Math.sin(t * 0.02 + i) * 5, -0.5 + Math.sin(t * 0.6 + i) * 0.08, z);
+      o.rotation.set(Math.sin(t * 0.5 + i) * 0.015, r + Math.sin(t * 0.03 + i) * 0.1, Math.sin(t * 0.43 + i * 2) * 0.035);
       o.scale.setScalar(k);
       o.updateMatrix();
       boats.m.setMatrixAt(i, o.matrix);
@@ -84,7 +102,7 @@ export default function Life() {
     if (birds.m.visible) {
       const loop = ((rt.time * 1.5) % 90) - 45;
       birds.uniforms.uTime.value = rt.time;
-      birds.uniforms.uOrigin.value.set(loop, 11 - Math.abs(loop) * 0.04, s.camera.position.z - 42 - loop * 0.35);
+      birds.uniforms.uOrigin.value.set(loop, 15 - Math.abs(loop) * 0.05, s.camera.position.z - 58 - loop * 0.35);
     }
   });
 

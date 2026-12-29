@@ -73,7 +73,6 @@ export default function Archive() {
               {list.map((p) => (
                 <li key={p.id}>
                   <button type="button" onClick={() => setUI({ archive: p.id })}>
-                    <i style={{ background: p.accentColor }} />
                     <strong>{p.title}</strong>
                     <span>{p.description}</span>
                     <em>{p.language}</em>

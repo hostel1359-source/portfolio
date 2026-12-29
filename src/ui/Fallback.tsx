@@ -2,7 +2,7 @@
 
 import { PERSONAL } from '@/data/personal';
 import { PROJECTS } from '@/data/projects';
-import { SKILLS, SKILL_CATEGORIES, type SkillCategory } from '@/data/skills';
+import { SKILLS } from '@/data/skills';
 
 /** The same content as a plain page, for browsers without WebGL. */
 export default function Fallback() {
@@ -20,12 +20,8 @@ export default function Fallback() {
           </li>
         ))}
       </ul>
-      <h2>Skills</h2>
-      {(Object.keys(SKILL_CATEGORIES) as SkillCategory[]).map((c) => (
-        <p key={c}>
-          <strong>{SKILL_CATEGORIES[c].label}:</strong> {SKILLS.filter((s) => s.category === c).map((s) => s.name).join(', ')}
-        </p>
-      ))}
+      <h2>Languages</h2>
+      <p>{SKILLS.map((s) => s.name).join(', ')}</p>
       <h2>{PERSONAL.cta}</h2>
       <p>
         <a href={`mailto:${PERSONAL.email}`}>{PERSONAL.email}</a>

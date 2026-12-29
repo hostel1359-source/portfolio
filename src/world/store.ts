@@ -20,31 +20,29 @@ export const rt = {
   orbitTarget: 0,
   orbitPitch: 0.1,
   captions: [] as { el: HTMLElement; from: number; to: number; shown: number }[],
-  sunEl: null as HTMLElement | null,
+  /** 0 = wide screen, 1 = phone */
+  narrow: 0,
+  barEl: null as HTMLElement | null,
 };
 
 export type Phase = 'path' | 'entering' | 'inside' | 'leaving';
 
 export interface UI {
-  loaded: number; // 0..1
   ready: boolean;
   started: boolean;
   section: number;
   phase: Phase;
   room: string | null;
   archive: string | null; // null = closed, 'all' or a project id
-  dark: boolean;
 }
 
 let ui: UI = {
-  loaded: 0,
   ready: false,
   started: false,
   section: 0,
   phase: 'path',
   room: null,
   archive: null,
-  dark: false,
 };
 
 const listeners = new Set<() => void>();

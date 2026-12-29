@@ -12,6 +12,7 @@ import Rooms from './parts/Rooms';
 import Skills from './parts/Skills';
 import { Lanterns, TowerWindows } from './parts/Evening';
 import Life from './parts/Life';
+import Plane from './parts/Plane';
 import { prepareTextures, type Textures } from './textures';
 import { rt, setUI } from './store';
 
@@ -45,7 +46,6 @@ function WarmUp({ tex }: { tex: Textures }) {
       if (!alive) return restore();
       gl.render(scene, camera);
       restore();
-      setUI({ loaded: 1 });
       // let two ordinary frames land before the curtain opens
       requestAnimationFrame(() => requestAnimationFrame(() => alive && setUI({ ready: true })));
     })();
@@ -74,7 +74,7 @@ function World() {
     let alive = true;
     rt.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (rt.reduced) rt.time = 2;
-    prepareTextures((f) => setUI({ loaded: f * 0.85 })).then((t) => alive && setTex(t));
+    prepareTextures().then((t) => alive && setTex(t));
     return () => {
       alive = false;
     };
@@ -100,6 +100,7 @@ function World() {
       <TowerWindows tex={tex} />
       <Lanterns tex={tex} />
       <Life />
+      <Plane />
       <WarmUp tex={tex} />
     </Canvas>
   );

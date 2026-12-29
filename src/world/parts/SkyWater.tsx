@@ -47,6 +47,7 @@ function Sky() {
             vec2 q = vec2(atan(d.x, -d.z) * 2.2, d.y * 15.0);
             float cl = n2(q * vec2(1.0, 1.0) + uTime * 0.008) * 0.6 + n2(q * vec2(2.7, 2.1) - uTime * 0.012) * 0.4;
             cl = smoothstep(0.56, 0.8, cl) * smoothstep(0.015, 0.09, up) * (1.0 - smoothstep(0.26, 0.5, up));
+            cl *= 1.0 - smoothstep(2.6, 3.05, abs(atan(d.x, -d.z))); // the bands meet behind you, so thin them out there
             c = mix(c, mix(uDisc, uGlow, 0.35), cl * mix(0.5, 0.06, uNight));
             // stars
             if (uNight > 0.02) {

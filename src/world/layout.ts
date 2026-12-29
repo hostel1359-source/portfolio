@@ -1,5 +1,4 @@
 import { CORRIDOR_PROJECTS } from '@/data/projects';
-import type { SkillCategory } from '@/data/skills';
 
 /**
  * The whole site is one walk along -z, from dawn to night.
@@ -33,15 +32,6 @@ export const PALETTE = {
   plum: '#54206b',
   ink: '#1b1233',
 } as const;
-
-/** Front step to back step. Each step is one kind of skill. */
-export const STEPS: { cat: SkillCategory; color: string }[] = [
-  { cat: 'languages', color: PALETTE.coral },
-  { cat: 'frameworks', color: PALETTE.marigold },
-  { cat: 'ai-ml', color: PALETTE.salmon },
-  { cat: 'tools', color: PALETTE.cobalt },
-  { cat: 'blockchain', color: PALETTE.plum },
-];
 
 // ---------- pavilions (one per featured project) ----------
 export const PAV = { w: 10, d: 8.6, h: 6.2, front: 5.2, doorW: 2.6, doorH: 4.3, doorShift: 2.5 };
@@ -131,7 +121,7 @@ KEYS.push(
   { p: 0.872, pos: [0, 6.2, -160], look: [0, 7, -186], pull: 6, shift: -3.4 },
   { p: 0.9, pos: [0, 5.6, -162.5], look: [0, 6.8, -186], pull: 5, shift: -3.4 },
   { p: 0.94, pos: [0, 2.6, -181], look: [0, 2.8, -205] },
-  { p: 1, pos: [0, 2.1, -196], look: [0, 4.4, -216], pull: 2, shift: -4 }
+  { p: 1, pos: [0, 2.1, -196], look: [0, 4.4, -216], pull: 2, shift: 5.6 }
 );
 
 /**
@@ -181,6 +171,9 @@ const curves = [
 ];
 
 type Vec = { x: number; y: number; z: number };
+
+/** How far the camera backs off on a phone at p. */
+export const pullAt = (p: number) => curves[6](p);
 
 /** Writes camera position and look-at target for progress p. `narrow` is 0 (wide) .. 1 (phone). */
 export function samplePath(p: number, narrow: number, pos: Vec, look: Vec) {

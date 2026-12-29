@@ -7,17 +7,16 @@ import { toggleSound } from './sound';
 
 export default function Header() {
   const section = useUI((s) => s.section);
-  const dark = useUI((s) => s.dark);
   const started = useUI((s) => s.started);
   const busy = useUI((s) => s.phase !== 'path');
   const [sound, setSound] = useState(false);
   const [menu, setMenu] = useState(false);
-  const sun = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    rt.sunEl = sun.current;
+    rt.barEl = bar.current;
     return () => {
-      rt.sunEl = null;
+      rt.barEl = null;
     };
   }, []);
 
@@ -29,7 +28,7 @@ export default function Header() {
   }, [menu]);
 
   return (
-    <header className="bar" data-dark={dark || undefined} data-show={(started && !busy) || undefined} {...((busy ? { inert: '' } : {}) as object)}>
+    <header ref={bar} className="bar" data-menu={menu || undefined} data-show={(started && !busy) || undefined} {...((busy ? { inert: '' } : {}) as object)}>
       <button type="button" className="bar__name" onClick={() => goTo(0)}>
         Manvesh
       </button>
@@ -65,12 +64,6 @@ export default function Header() {
         </button>
       </div>
 
-      {/* the sun crosses the page as you walk */}
-      <div className="track" aria-hidden="true">
-        <div ref={sun} className="track__run">
-          <i />
-        </div>
-      </div>
     </header>
   );
 }

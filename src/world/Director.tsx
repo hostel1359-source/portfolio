@@ -5,7 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { day, setHour } from './daylight';
-import { PAV, PAVILIONS, samplePath, sectionAt } from './layout';
+import { PALETTE, PAV, PAVILIONS, samplePath, sectionAt } from './layout';
 import { clamp01, damp, plasterUniforms, smooth } from './materials';
 import { water } from './parts/SkyWater';
 import { getUI, leaveRoom, rt, setUI, subscribe } from './store';
@@ -13,6 +13,7 @@ import { getUI, leaveRoom, rt, setUI, subscribe } from './store';
 const FOV = { wide: 44, narrow: 60, room: 56 };
 const ORBIT_R = 3.55;
 const EYE = 2.35;
+const INK = new THREE.Color(PALETTE.ink);
 
 /**
  * The only per-frame controller: scroll, camera, light and captions all advance here,
@@ -39,6 +40,8 @@ export default function Director() {
       slow: 0,
       level: 0,
       settle: 0,
+      shade: new THREE.Color(),
+      shadeCss: '',
     }),
     []
   );
@@ -181,12 +184,16 @@ export default function Director() {
         sun.current.intensity = day.sunI;
       }
       // React only hears about it when something discrete changes
-      setUI({ section: sectionAt(p), dark: p > 0.7 });
+      setUI({ section: sectionAt(p) });
       for (const c of rt.captions) {
         const o = Math.min(smooth(c.from - 0.013, c.from, p), 1 - smooth(c.to, c.to + 0.011, p));
         c.shown = o;
       }
-      if (rt.sunEl) rt.sunEl.style.transform = `translate3d(${(p * 100).toFixed(3)}%, 0, 0)`;
+      // the header has no bar of its own, just a deeper shade of whatever sky is overhead
+      if (rt.barEl) {
+        const shade = `#${v.shade.copy(day.zenith).lerp(INK, 0.62).getHexString()}`;
+        if (shade !== v.shadeCss) rt.barEl.style.setProperty('--shade', (v.shadeCss = shade));
+      }
     }
     const onPath = ui.phase === 'path' && ui.started ? 1 : 0;
     for (const c of rt.captions) {
@@ -194,7 +201,7 @@ export default function Director() {
       const was = Number(c.el.dataset.o ?? -1);
       if (Math.abs(was - o) < 0.002 && (o !== 0 || was === 0)) continue;
       // ease the on/off flips that come from entering a room; follow scroll otherwise
-      const next = Math.abs(was - o) < 0.12 || was < 0 ? o : damp(was, o, 14, dt);
+      const next = Math.abs(was - o) < 0.12 || was < 0 ? o : damp(was, o, 14, Math.min(delta, 0.25));
       c.el.dataset.o = String(next);
       c.el.style.setProperty('--o', next.toFixed(3));
       c.el.toggleAttribute('data-on', next > 0.5);
@@ -203,6 +210,7 @@ export default function Director() {
     // 3. camera
     const aspect = size.width / size.height;
     const narrow = clamp01((1.7 - aspect) / 1.24);
+    rt.narrow = narrow;
     samplePath(p, narrow, v.pos, v.look);
     v.mx = damp(v.mx, rt.reduced ? 0 : rt.mouseX, 3.2, dt);
     v.my = damp(v.my, rt.reduced ? 0 : rt.mouseY, 3.2, dt);

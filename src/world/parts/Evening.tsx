@@ -80,8 +80,8 @@ export function Lanterns({ tex }: { tex: Textures }) {
         const side = i % 2 ? 1 : -1;
         const a = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1;
         const b = Math.abs(Math.sin(i * 311.7) * 24634.6) % 1;
-        // the near left is kept dark for the closing words
-        const far = side < 0;
+        // the near right is kept dark for the contact details
+        const far = side > 0;
         return { x: side * (3.6 + a * a * 22), z: far ? -218 - b * 40 : -166 - b * 66, ph: a * 6.28, s: 0.75 + b * 0.5 };
       }),
     []

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PERSONAL } from '@/data/personal';
 import { CORRIDOR_PROJECTS, PROJECTS } from '@/data/projects';
-import { SKILLS, SKILL_CATEGORIES } from '@/data/skills';
-import { PAVILIONS, STEPS } from '@/world/layout';
+import { SKILLS } from '@/data/skills';
+import { PAVILIONS } from '@/world/layout';
 import { enterRoom, goTo, rt, setUI } from '@/world/store';
 
 /**
@@ -143,15 +143,7 @@ export default function Captions() {
       })}
 
       <Caption label="Skills" from={0.738} to={0.786} rest={0.768} className="cap--steps">
-        <h2>What I work with</h2>
-        <ul className="keys">
-          {STEPS.map((s) => (
-            <li key={s.cat}>
-              <i style={{ background: s.color }} />
-              {SKILL_CATEGORIES[s.cat].label}
-            </li>
-          ))}
-        </ul>
+        <h2>Languages I write</h2>
         <ul className="sr-only">
           {SKILLS.map((s) => (
             <li key={s.name}>{s.name}</li>
@@ -179,16 +171,39 @@ export default function Captions() {
 
       <Caption label="Contact" from={0.972} to={2} rest={1} className="cap--end">
         <h2>{PERSONAL.cta}</h2>
+        <dl className="details">
+          <div>
+            <dt>Name</dt>
+            <dd>
+              {PERSONAL.name}, {PERSONAL.title.toLowerCase()}
+            </dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>
+              <a href={`mailto:${PERSONAL.email}`}>{PERSONAL.email}</a>
+            </dd>
+          </div>
+          <div>
+            <dt>GitHub</dt>
+            <dd>
+              <a href={PERSONAL.github} target="_blank" rel="noopener noreferrer">
+                github.com/{PERSONAL.username}
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt>Builds</dt>
+            <dd>AI agents, developer tools and sandboxed job queues</dd>
+          </div>
+        </dl>
         <div className="row">
           <a className="btn btn--sun" href={`mailto:${PERSONAL.email}`}>
             Email me
           </a>
           <button type="button" className="link" onClick={copyEmail}>
-            {copied ? 'Copied' : PERSONAL.email}
+            {copied ? 'Copied' : 'Copy email address'}
           </button>
-          <a className="link" href={PERSONAL.github} target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
         </div>
       </Caption>
     </main>

@@ -199,12 +199,14 @@ export default function Director() {
     for (const c of rt.captions) {
       const o = c.shown * onPath;
       const was = Number(c.el.dataset.o ?? -1);
-      if (Math.abs(was - o) < 0.002 && (o !== 0 || was === 0)) continue;
+      if (was === o || (Math.abs(was - o) < 0.002 && o !== 0 && o !== 1)) continue;
       // ease the on/off flips that come from entering a room; follow scroll otherwise
-      const next = Math.abs(was - o) < 0.12 || was < 0 ? o : damp(was, o, 14, Math.min(delta, 0.25));
+      let next = Math.abs(was - o) < 0.12 || was < 0 ? o : damp(was, o, 14, Math.min(delta, 0.25));
+      if (next > 0.995) next = 1;
       c.el.dataset.o = String(next);
       c.el.style.setProperty('--o', next.toFixed(3));
       c.el.toggleAttribute('data-on', next > 0.5);
+      c.el.toggleAttribute('data-still', next === 1);
     }
 
     // 3. camera
@@ -287,9 +289,10 @@ export default function Director() {
       if (v.slow > 1.6 && v.level < 3) {
         v.slow = -1;
         v.level++;
-        if (v.level === 1) gl.setPixelRatio(Math.max(0.75, gl.getPixelRatio() * 0.8));
+        // text stays readable: give up the extra sharpness and the reflections long before real resolution
+        if (v.level === 1) gl.setPixelRatio(Math.min(gl.getPixelRatio(), Math.max(1, gl.getPixelRatio() * 0.75)));
         if (v.level === 2) water.mirror = 0;
-        if (v.level === 3) gl.setPixelRatio(Math.max(0.65, gl.getPixelRatio() * 0.8));
+        if (v.level === 3) gl.setPixelRatio(Math.min(gl.getPixelRatio(), 0.9));
       }
     }
   }, -1);

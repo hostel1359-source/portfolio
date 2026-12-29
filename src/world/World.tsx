@@ -59,8 +59,10 @@ function WarmUp({ tex }: { tex: Textures }) {
 /** Cap total pixels rather than trusting devicePixelRatio, so 4K screens stay smooth too. */
 function pickRatio(small: boolean) {
   const area = window.innerWidth * window.innerHeight;
-  const budget = small ? 1_500_000 : 3_700_000;
-  return Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75, Math.sqrt(budget / area));
+  const screen = window.devicePixelRatio || 1;
+  if (small) return Math.min(screen, 2, Math.sqrt(1_500_000 / area));
+  // ordinary monitors get drawn at 1.5x and scaled down: lettering in the scene is much crisper for it
+  return Math.min(Math.max(screen, 1.5), 2, Math.max(1, Math.sqrt(4_200_000 / area)));
 }
 
 function World() {

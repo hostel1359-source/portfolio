@@ -5,6 +5,9 @@
   --bone: #f8ecdd;
   --coral: #f0573f;
   --sun: #fbb02d;
+  /* Just under 1 on purpose. Some browsers skip drawing the 3D canvas behind fully solid boxes, but cut the
+     hole upside down, which shows as a pink block. A box that is not quite solid never triggers that. */
+  --solid: 0.999;
   --edge: clamp(16px, 2.6vw, 40px);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -69,7 +72,7 @@ body {
   opacity: 0; visibility: hidden;
   transition: opacity 0.6s, visibility 0s 0.6s;
 }
-.bar[data-show] { opacity: 1; visibility: visible; transition: opacity 0.6s, visibility 0s; }
+.bar[data-show] { opacity: var(--solid); visibility: visible; transition: opacity 0.6s, visibility 0s; }
 /* a deeper shade of the current sky, faded out, so white names read over any wall */
 .bar::before {
   content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 128px;
@@ -90,7 +93,7 @@ body {
 .cap {
   --o: 0;
   position: absolute;
-  opacity: var(--o);
+  opacity: calc(var(--o) * var(--solid));
   transform: translate3d(0, calc((1 - var(--o)) * 34px), 0);
   will-change: opacity, transform;
 }
@@ -129,7 +132,7 @@ body {
 .panel {
   position: fixed; z-index: 15; inset: 0 0 0 auto; width: min(40vw, 620px);
   overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--edge);
+  padding: var(--edge); opacity: var(--solid);
   background: var(--c); color: var(--t);
   transform: translateX(102%); visibility: hidden;
   transition: transform 0.65s var(--ease), visibility 0s 0.65s;
@@ -150,7 +153,7 @@ body {
   transition: opacity 0.4s, transform 0.6s var(--ease);
 }
 .scene-note span { display: block; font-weight: 400; margin-top: 4px; }
-.scene-note[data-show] { opacity: 1; transform: none; transition-delay: 0.25s; }
+.scene-note[data-show] { opacity: var(--solid); transform: none; transition-delay: 0.25s; }
 
 .study { margin-top: 18px; }
 .study > * + * { margin-top: 12px; }
@@ -168,7 +171,7 @@ body {
 /* ---------- archive ---------- */
 .archive {
   margin: auto; width: min(94vw, 900px); max-height: 88dvh; padding: 0; border: 0;
-  overflow-y: auto; overscroll-behavior: contain;
+  overflow-y: auto; overscroll-behavior: contain; opacity: var(--solid);
   background: var(--bone); color: var(--ink);
 }
 .archive::backdrop { background: rgb(27 18 51 / 0.62); }
@@ -191,7 +194,7 @@ body {
 .repos em { font-style: normal; font-weight: 600; }
 
 /* ---------- intro ---------- */
-.intro { position: fixed; inset: 0; z-index: 50; overflow: hidden; display: grid; place-items: center; background: var(--bone); }
+.intro { opacity: var(--solid); position: fixed; inset: 0; z-index: 50; overflow: hidden; display: grid; place-items: center; background: var(--bone); }
 .intro__in { width: min(82vw, 1080px); }
 .intro p { display: flex; justify-content: center; font-weight: 800; font-size: min(18vw, 236px); line-height: 0.86; border-bottom: 6px solid var(--ink); }
 .intro span { display: block; overflow: hidden; padding: 0.06em 0.012em 0; }

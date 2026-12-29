@@ -4,22 +4,12 @@ import { SECTION_IDS, SECTION_LABELS, type SectionId } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 
 interface NavigationProps {
-  scrollProgress: number;
+  activeSectionIndex: number;
 }
 
-export default function Navigation({ scrollProgress }: NavigationProps) {
+export default function Navigation({ activeSectionIndex }: NavigationProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const getActiveIndex = () => {
-    if (scrollProgress < 0.15) return 0;
-    if (scrollProgress < 0.3) return 1;
-    if (scrollProgress < 0.65) return 2;
-    if (scrollProgress < 0.8) return 3;
-    if (scrollProgress < 0.9) return 4;
-    return 5;
-  };
-
-  const activeIndex = getActiveIndex();
+  const activeIndex = activeSectionIndex;
   const getLabel = (index: number): string => SECTION_LABELS[SECTION_IDS[index] as SectionId] ?? '';
 
   const handleNavClick = (index: number) => {

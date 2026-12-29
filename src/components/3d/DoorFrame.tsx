@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Html, Outlines } from '@react-three/drei';
@@ -12,19 +12,24 @@ interface DoorFrameProps {
 }
 
 const REVEAL_DISTANCE = 10;
-const FULL_DISTANCE = 4;
+const FULL_DISTANCE = 6.5;
+// Leaves swing open on approach so whatever is behind (the closed notebook) is framed
+const OPEN_START = 7.5;
+const OPEN_END = 4.2;
 
 export default function DoorFrame({ position, label, color }: DoorFrameProps) {
   const groupRef = useRef<THREE.Group>(null);
   const leftDoorRef = useRef<THREE.Group>(null);
   const rightDoorRef = useRef<THREE.Group>(null);
   const htmlRef = useRef<HTMLDivElement>(null);
+  const [inRange, setInRange] = useState(false);
+  const inRangeRef = useRef(false);
 
   const frameMaterial = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#5c4a3a', transparent: true, opacity: 0,
+    color: '#2a251f', transparent: true, opacity: 0,
   }), []);
   const doorMaterial = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#8B7355', transparent: true, opacity: 0,
+    color: '#2a251f', transparent: true, opacity: 0,
   }), []);
   const accentMaterial = useMemo(() => new THREE.MeshStandardMaterial({
     color, transparent: true, opacity: 0,
@@ -37,22 +42,30 @@ export default function DoorFrame({ position, label, color }: DoorFrameProps) {
     const doorZ = position[2];
     const dist = Math.abs(camZ - doorZ);
 
+    const near = dist < REVEAL_DISTANCE + 4;
+    if (near !== inRangeRef.current) {
+      inRangeRef.current = near;
+      setInRange(near);
+    }
+
     let opacity = 0;
     if (dist < REVEAL_DISTANCE) {
       opacity = Math.min(1, (REVEAL_DISTANCE - dist) / (REVEAL_DISTANCE - FULL_DISTANCE));
     }
 
-    frameMaterial.opacity = THREE.MathUtils.lerp(frameMaterial.opacity, opacity, 0.08);
-    doorMaterial.opacity = THREE.MathUtils.lerp(doorMaterial.opacity, opacity, 0.08);
-    accentMaterial.opacity = THREE.MathUtils.lerp(accentMaterial.opacity, opacity, 0.08);
+    frameMaterial.opacity = THREE.MathUtils.lerp(frameMaterial.opacity, opacity, 0.12);
+    doorMaterial.opacity = THREE.MathUtils.lerp(doorMaterial.opacity, opacity, 0.12);
+    accentMaterial.opacity = THREE.MathUtils.lerp(accentMaterial.opacity, opacity, 0.12);
 
     groupRef.current.visible = frameMaterial.opacity > 0.02;
+    if (!groupRef.current.visible) return;
 
     const s = 0.7 + frameMaterial.opacity * 0.3;
     groupRef.current.scale.setScalar(s);
 
-    const openAmount = Math.max(0, frameMaterial.opacity);
-    const swing = openAmount * (Math.PI / 4);
+    // Doors swing wide open as you reach them so the closed notebook behind is in clear view
+    const o = Math.min(1, Math.max(0, (OPEN_START - dist) / (OPEN_START - OPEN_END)));
+    const swing = o * o * (3 - 2 * o) * (Math.PI * 0.47);
     if (leftDoorRef.current) leftDoorRef.current.rotation.y = swing;
     if (rightDoorRef.current) rightDoorRef.current.rotation.y = -swing;
 
@@ -66,42 +79,44 @@ export default function DoorFrame({ position, label, color }: DoorFrameProps) {
       {/* Frame Top */}
       <mesh position={[0, 3, 0]} material={frameMaterial}>
         <boxGeometry args={[3.2, 0.2, 0.4]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
       {/* Frame Left */}
       <mesh position={[-1.5, 1.5, 0]} material={frameMaterial}>
         <boxGeometry args={[0.2, 3, 0.4]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
       {/* Frame Right */}
       <mesh position={[1.5, 1.5, 0]} material={frameMaterial}>
         <boxGeometry args={[0.2, 3, 0.4]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
 
       {/* Sign above door */}
       <mesh position={[0, 3.4, 0]} material={accentMaterial}>
         <planeGeometry args={[1.5, 0.5]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
-      <Html position={[0, 3.4, 0.01]} transform center distanceFactor={15}>
-        <div ref={htmlRef} style={{
-          fontFamily: 'Caveat, "Gloria Hallelujah", cursive',
-          fontSize: '24px',
-          fontWeight: 'bold',
-          color: '#1a1a1a',
-          opacity: 0,
-          transition: 'none',
-        }}>
-          {label}
-        </div>
-      </Html>
+      {inRange && label && (
+        <Html position={[0, 3.4, 0.01]} transform center distanceFactor={15} zIndexRange={[60, 10]}>
+          <div ref={htmlRef} style={{
+            fontFamily: 'var(--font-gloria), "Gloria Hallelujah", cursive',
+            fontSize: '24px',
+            fontWeight: 'bold',
+            color: '#efe7d6',
+            opacity: 0,
+            transition: 'none',
+          }}>
+            {label}
+          </div>
+        </Html>
+      )}
 
       {/* Left door panel */}
       <group ref={leftDoorRef} position={[-1.4, 1.5, 0]}>
         <mesh position={[0.7, 0, 0]} material={doorMaterial}>
           <boxGeometry args={[1.4, 2.9, 0.1]} />
-          <Outlines thickness={0.02} color="#1a1a1a" />
+          <Outlines thickness={0.02} color="#2a251f" />
         </mesh>
       </group>
 
@@ -109,7 +124,7 @@ export default function DoorFrame({ position, label, color }: DoorFrameProps) {
       <group ref={rightDoorRef} position={[1.4, 1.5, 0]}>
         <mesh position={[-0.7, 0, 0]} material={doorMaterial}>
           <boxGeometry args={[1.4, 2.9, 0.1]} />
-          <Outlines thickness={0.02} color="#1a1a1a" />
+          <Outlines thickness={0.02} color="#2a251f" />
         </mesh>
       </group>
     </group>

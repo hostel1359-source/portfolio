@@ -53,23 +53,23 @@ export default function AvatarPlaceholder({ position, mouseRef }: AvatarPlacehol
           {/* Head */}
           <mesh ref={headRef} position={[0, 0.45, 0]}>
             <icosahedronGeometry args={[0.25, 1]} />
-            <meshStandardMaterial color="#1a1a2e" emissive="#4f9cf5" emissiveIntensity={0.3} />
+            <meshStandardMaterial color="#1a1a2e" emissive="#2a251f" emissiveIntensity={0.3} />
           </mesh>
 
           {/* Torso */}
           <mesh ref={torsoRef} position={[0, -0.05, 0]}>
             <boxGeometry args={[0.35, 0.5, 0.25]} />
-            <meshStandardMaterial color="#1a1a2e" emissive="#4f9cf5" emissiveIntensity={0.3} />
+            <meshStandardMaterial color="#1a1a2e" emissive="#2a251f" emissiveIntensity={0.3} />
           </mesh>
 
           {/* Arms */}
           <mesh position={[-0.25, 0.05, 0]} rotation={[0, 0, 0.2]}>
             <boxGeometry args={[0.08, 0.4, 0.08]} />
-            <meshStandardMaterial color="#1a1a2e" emissive="#4f9cf5" emissiveIntensity={0.3} />
+            <meshStandardMaterial color="#1a1a2e" emissive="#2a251f" emissiveIntensity={0.3} />
           </mesh>
           <mesh position={[0.25, 0.05, 0]} rotation={[0, 0, -0.2]}>
             <boxGeometry args={[0.08, 0.4, 0.08]} />
-            <meshStandardMaterial color="#1a1a2e" emissive="#4f9cf5" emissiveIntensity={0.3} />
+            <meshStandardMaterial color="#1a1a2e" emissive="#2a251f" emissiveIntensity={0.3} />
           </mesh>
         </group>
       </Float>

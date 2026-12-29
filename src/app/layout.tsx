@@ -1,5 +1,12 @@
 import type { Metadata } from 'next';
-import { Space_Grotesk, JetBrains_Mono, Gloria_Hallelujah, Caveat } from 'next/font/google';
+import {
+  Space_Grotesk,
+  JetBrains_Mono,
+  Gloria_Hallelujah,
+  Caveat,
+  Instrument_Serif,
+  Silkscreen,
+} from 'next/font/google';
 import './globals.css';
 
 const spaceGrotesk = Space_Grotesk({
@@ -27,20 +34,36 @@ const caveat = Caveat({
   display: 'swap',
 });
 
+const instrumentSerif = Instrument_Serif({
+  weight: '400',
+  style: ['normal', 'italic'],
+  subsets: ['latin'],
+  variable: '--font-instrument-serif',
+  display: 'swap',
+});
+
+const silkscreen = Silkscreen({
+  weight: ['400', '700'],
+  subsets: ['latin'],
+  variable: '--font-silkscreen',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: 'Manvesh — Developer Portfolio',
   description:
-    'Passionate developer building AI systems, blockchain tools, and high-performance applications. Explore the void station.',
+    'Developer building autonomous AI engineering systems, MCP servers, distributed sandboxes, and low-level system utilities.',
   keywords: [
     'developer',
     'portfolio',
     'Manvesh',
     'mnvvshu',
-    'full-stack',
-    'AI',
-    'blockchain',
+    'AI agents',
+    'MCP',
     'TypeScript',
     'Python',
+    'Go',
+    'Rust',
   ],
   authors: [{ name: 'Manvesh', url: 'https://github.com/mnvvshu' }],
   openGraph: {
@@ -72,11 +95,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${gloriaHallelujah.variable} ${caveat.variable}`}
+      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${gloriaHallelujah.variable} ${caveat.variable} ${instrumentSerif.variable} ${silkscreen.variable}`}
     >
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <meta name="theme-color" content="#f5f0eb" />
+        <meta name="theme-color" content="#efe7d6" />
       </head>
       <body className="bg-paper text-ink font-display antialiased">
         {children}

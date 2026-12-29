@@ -14,7 +14,7 @@ export default function SharinganWallPiece({ position, rotation }: SharinganWall
       {/* Dark frame */}
       <mesh position={[0, 0, -0.02]}>
         <boxGeometry args={[1.4, 1.6, 0.04]} />
-        <meshStandardMaterial color="#1a1a1a" roughness={0.3} />
+        <meshStandardMaterial color="#2a251f" roughness={0.3} />
       </mesh>
 
       {/* Python code snippet */}

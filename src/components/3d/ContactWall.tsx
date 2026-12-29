@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Html, Outlines } from '@react-three/drei';
 import * as THREE from 'three';
 import { PERSONAL } from '@/data/personal';
@@ -11,101 +12,130 @@ interface ContactWallProps {
 
 export default function ContactWall({ position }: ContactWallProps) {
   const [showEmail, setShowEmail] = useState(false);
-  const boardMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#f0ebe3', roughness: 0.6 }), []);
+  const [inRange, setInRange] = useState(false);
+  const inRangeRef = useRef(false);
+  const boardMat = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: '#efe7d6', emissive: '#efe7d6', emissiveIntensity: 0.42, roughness: 0.85 }),
+    []
+  );
+  const htmlContainerRef = useRef<HTMLDivElement>(null);
+
+  useFrame((state) => {
+    const dist = Math.abs(state.camera.position.z - position[2]);
+    const near = inRangeRef.current ? dist < 38 : dist < 34;
+    if (near !== inRangeRef.current) {
+      inRangeRef.current = near;
+      setInRange(near);
+    }
+
+    if (!htmlContainerRef.current) return;
+    const opacity = dist > 30 ? 0 : Math.min(1, Math.max(0, (30 - dist) / 10));
+    htmlContainerRef.current.style.opacity = String(opacity);
+    htmlContainerRef.current.style.pointerEvents = opacity > 0.2 ? 'auto' : 'none';
+  });
 
   return (
     <group position={position}>
-      <pointLight position={[0, 3.5, 0]} intensity={1.5} distance={15} color="#fff5e6" />
-      <pointLight position={[-2, 2.5, 0]} intensity={0.5} distance={10} color="#fff5e6" />
-      <pointLight position={[2, 2.5, 0]} intensity={0.5} distance={10} color="#fff5e6" />
-
       {/* Large board */}
       <mesh position={[0, 2, -3]} material={boardMat}>
         <boxGeometry args={[6, 4, 0.08]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
 
-      {/* Content — using occlude={false} and high zIndex for clickability */}
-      <Html
+      {/* Content — mounted only when approaching contact section */}
+      {inRange && (
+        <Html
         position={[0, 2, -2.85]}
         transform
         center
         distanceFactor={4}
-        zIndexRange={[200, 100]}
+        zIndexRange={[110, 60]}
         style={{ pointerEvents: 'auto' }}
       >
-        <div style={{
-          width: '500px',
-          textAlign: 'center',
-          fontFamily: 'Inter, -apple-system, sans-serif',
-          position: 'relative',
-        }}>
+        <div
+          ref={htmlContainerRef}
+          style={{
+            width: '480px',
+            textAlign: 'center',
+            fontFamily: 'var(--font-space-grotesk), sans-serif',
+            position: 'relative',
+            background: '#f6f0e3',
+            border: '2.5px solid #2a251f',
+            borderRadius: '12px',
+            boxShadow: '6px 6px 0 #2a251f',
+            padding: '28px 34px',
+            opacity: 0,
+          }}
+        >
           <h2 style={{
-            fontFamily: 'var(--font-gloria), "Gloria Hallelujah", cursive',
-            fontSize: '34px',
-            color: '#333',
-            marginBottom: '10px',
+            fontFamily: 'var(--font-instrument-serif), Georgia, serif',
+            fontSize: '46px',
+            color: '#2a251f',
+            marginBottom: '6px',
           }}>
             Got an idea?
           </h2>
 
           <p style={{
-            fontFamily: 'var(--font-caveat), "Caveat", cursive',
-            fontSize: '22px',
-            color: '#555',
-            marginBottom: '32px',
+            fontFamily: 'var(--font-instrument-serif), Georgia, serif',
+            fontStyle: 'italic',
+            fontSize: '26px',
+            color: '#2a251f',
+            marginBottom: '30px',
           }}>
             Let&apos;s make it happen.
           </p>
 
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '24px' }}>
-            {/* GitHub button */}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '20px' }}>
+            {/* GitHub button (Vamsi Cobalt) */}
             <a
               href={PERSONAL.github}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => { e.stopPropagation(); window.open(PERSONAL.github, '_blank'); }}
               style={{
-                fontFamily: 'Inter, -apple-system, sans-serif',
-                fontSize: '14px',
-                fontWeight: 600,
-                letterSpacing: '0.12em',
+                fontFamily: 'var(--font-jetbrains-mono), monospace',
+                fontSize: '13px',
+                fontWeight: 700,
+                letterSpacing: '0.1em',
                 textTransform: 'uppercase' as const,
-                color: '#333',
+                color: '#ffffff',
                 textDecoration: 'none',
-                padding: '12px 32px',
-                border: '2px solid #333',
-                borderRadius: '4px',
+                padding: '12px 30px',
+                border: '2px solid #2a251f',
+                borderRadius: '8px',
                 cursor: 'pointer',
                 display: 'inline-block',
                 transition: 'all 0.2s',
-                background: 'transparent',
+                background: '#2a251f',
+                boxShadow: '4px 4px 0 #2a251f',
               }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = '#333'; e.currentTarget.style.color = '#f0ebe3'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#333'; }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#2a251f'; e.currentTarget.style.color = '#e3cf9e'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = '#2a251f'; e.currentTarget.style.color = '#ffffff'; }}
             >
               GitHub ↗
             </a>
 
-            {/* Email button */}
+            {/* Email button (Vamsi Tomato) */}
             <button
               onClick={(e) => { e.stopPropagation(); setShowEmail(true); }}
               style={{
-                fontFamily: 'Inter, -apple-system, sans-serif',
-                fontSize: '14px',
-                fontWeight: 600,
-                letterSpacing: '0.12em',
+                fontFamily: 'var(--font-jetbrains-mono), monospace',
+                fontSize: '13px',
+                fontWeight: 700,
+                letterSpacing: '0.1em',
                 textTransform: 'uppercase' as const,
-                color: '#333',
-                background: 'transparent',
-                padding: '12px 32px',
-                border: '2px solid #333',
-                borderRadius: '4px',
+                color: '#ffffff',
+                background: '#b4472c',
+                padding: '12px 30px',
+                border: '2px solid #2a251f',
+                borderRadius: '8px',
+                boxShadow: '4px 4px 0 #2a251f',
                 cursor: 'pointer',
                 transition: 'all 0.2s',
               }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = '#333'; e.currentTarget.style.color = '#f0ebe3'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#333'; }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#e3cf9e'; e.currentTarget.style.color = '#2a251f'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = '#b4472c'; e.currentTarget.style.color = '#ffffff'; }}
             >
               Email
             </button>
@@ -136,11 +166,11 @@ export default function ContactWall({ position }: ContactWallProps) {
               {/* Modal */}
               <div style={{
                 position: 'relative',
-                background: '#ffffff',
-                border: '2px solid #333',
+                background: '#f6f0e3',
+                border: '2.5px solid #2a251f',
                 borderRadius: '12px',
                 padding: '32px 40px',
-                boxShadow: '0 12px 48px rgba(0,0,0,0.2)',
+                boxShadow: '6px 6px 0 #2a251f',
                 minWidth: '320px',
                 textAlign: 'center',
               }}>
@@ -153,29 +183,29 @@ export default function ContactWall({ position }: ContactWallProps) {
                     right: '16px',
                     background: 'none',
                     border: 'none',
-                    fontSize: '22px',
+                    fontSize: '20px',
                     fontWeight: 700,
-                    color: '#999',
+                    color: '#6b6152',
                     cursor: 'pointer',
                     lineHeight: 1,
                     padding: '4px 8px',
                     borderRadius: '4px',
                     transition: 'all 0.15s',
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.color = '#333'; e.currentTarget.style.background = '#f0f0f0'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.color = '#999'; e.currentTarget.style.background = 'none'; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = '#2a251f'; e.currentTarget.style.background = '#ddd2bb'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = '#6b6152'; e.currentTarget.style.background = 'none'; }}
                 >
                   ✕
                 </button>
 
-                <p style={{ fontSize: '11px', fontWeight: 600, color: '#888', letterSpacing: '0.15em', textTransform: 'uppercase' as const, marginBottom: '10px' }}>
+                <p style={{ fontFamily: 'var(--font-jetbrains-mono), monospace', fontSize: '11px', fontWeight: 700, color: '#2a251f', letterSpacing: '0.15em', textTransform: 'uppercase' as const, marginBottom: '10px' }}>
                   My Email
                 </p>
                 <p style={{
-                  fontFamily: 'var(--font-gloria), "Gloria Hallelujah", cursive',
-                  fontSize: '20px',
+                  fontFamily: 'var(--font-instrument-serif), serif',
+                  fontSize: '24px',
                   fontWeight: 400,
-                  color: '#333',
+                  color: '#2a251f',
                   marginBottom: '16px',
                 }}>
                   {PERSONAL.email}
@@ -184,10 +214,13 @@ export default function ContactWall({ position }: ContactWallProps) {
                   href={`mailto:${PERSONAL.email}`}
                   onClick={(e) => e.stopPropagation()}
                   style={{
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: '#fff',
-                    background: '#333',
+                    fontFamily: 'var(--font-jetbrains-mono), monospace',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    color: '#efe7d6',
+                    background: '#2a251f',
+                    border: '2px solid #2a251f',
+                    boxShadow: '3px 3px 0 #2a251f',
                     textDecoration: 'none',
                     padding: '10px 24px',
                     borderRadius: '6px',
@@ -201,7 +234,8 @@ export default function ContactWall({ position }: ContactWallProps) {
             </div>
           )}
         </div>
-      </Html>
+        </Html>
+      )}
     </group>
   );
 }

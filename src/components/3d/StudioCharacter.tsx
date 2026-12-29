@@ -23,14 +23,23 @@ export default function StudioCharacter({ position, mouseRef }: StudioCharacterP
   const rightLegRef = useRef<THREE.Mesh>(null);
   const hairRef = useRef<THREE.Group>(null);
 
-  const skinMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#f0ebe3', roughness: 0.6 }), []);
-  const hairMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2a1f14', roughness: 0.8 }), []);
-  const eyeMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#1a1a1a' }), []);
-  const mouthMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#c4756e' }), []);
-  const clothMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3d2e22', roughness: 0.7 }), []);
+  const skinMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#efe7d6', roughness: 0.6 }), []);
+  const hairMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2a251f', roughness: 0.8 }), []);
+  const eyeMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#2a251f' }), []);
+  const mouthMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#b4472c' }), []);
+  const clothMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2a251f', roughness: 0.65 }), []);
+  const pantsMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2a251f', roughness: 0.75 }), []);
+  const shoeMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#b4472c' }), []);
 
   useFrame((state) => {
     const time = state.clock.elapsedTime;
+
+    // Step aside: hide the statue once the camera is about to walk through it
+    if (groupRef.current) {
+      const ahead = state.camera.position.z - position[2];
+      groupRef.current.visible = ahead > 2.4;
+      if (!groupRef.current.visible) return;
+    }
 
     // Head tracks camera
     if (headRef.current) {
@@ -93,7 +102,7 @@ export default function StudioCharacter({ position, mouseRef }: StudioCharacterP
       {/* Head */}
       <mesh ref={headRef} position={[0, 1.65, 0]} material={skinMat}>
         <sphereGeometry args={[0.22, 32, 32]} />
-        <Outlines thickness={0.025} color="#1a1a1a" />
+        <Outlines thickness={0.025} color="#2a251f" />
       </mesh>
 
       {/* Hair */}
@@ -127,38 +136,38 @@ export default function StudioCharacter({ position, mouseRef }: StudioCharacterP
       {/* Body / Jacket */}
       <mesh ref={bodyRef} position={[0, 1.0, 0]} material={clothMat}>
         <capsuleGeometry args={[0.22, 0.65, 4, 8]} />
-        <Outlines thickness={0.025} color="#1a1a1a" />
+        <Outlines thickness={0.025} color="#2a251f" />
       </mesh>
 
       {/* Left Arm */}
       <mesh ref={leftArmRef} position={[-0.35, 1.15, 0]} rotation={[0, 0, Math.PI / 7]} material={skinMat}>
         <capsuleGeometry args={[0.05, 0.55, 4, 8]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
 
       {/* Right Arm */}
       <mesh ref={rightArmRef} position={[0.35, 1.15, 0]} rotation={[0, 0, -Math.PI / 7]} material={skinMat}>
         <capsuleGeometry args={[0.05, 0.55, 4, 8]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
 
       {/* Left Leg */}
-      <mesh ref={leftLegRef} position={[-0.1, 0.35, 0]} material={clothMat}>
+      <mesh ref={leftLegRef} position={[-0.1, 0.35, 0]} material={pantsMat}>
         <capsuleGeometry args={[0.07, 0.5, 4, 8]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
 
       {/* Right Leg */}
-      <mesh ref={rightLegRef} position={[0.1, 0.35, 0]} material={clothMat}>
+      <mesh ref={rightLegRef} position={[0.1, 0.35, 0]} material={pantsMat}>
         <capsuleGeometry args={[0.07, 0.5, 4, 8]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
 
-      {/* Shoes */}
-      <mesh position={[-0.1, 0.08, 0.04]} material={eyeMat}>
+      {/* Shoes (Vamsi Tomato accent) */}
+      <mesh position={[-0.1, 0.08, 0.04]} material={shoeMat}>
         <boxGeometry args={[0.1, 0.06, 0.16]} />
       </mesh>
-      <mesh position={[0.1, 0.08, 0.04]} material={eyeMat}>
+      <mesh position={[0.1, 0.08, 0.04]} material={shoeMat}>
         <boxGeometry args={[0.1, 0.06, 0.16]} />
       </mesh>
     </group>

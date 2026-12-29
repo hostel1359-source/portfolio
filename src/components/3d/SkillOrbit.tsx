@@ -63,7 +63,7 @@ export default function SkillOrbit({ position, active }: SkillOrbitProps) {
         <meshStandardMaterial
           ref={centerMaterialRef}
           color="#000"
-          emissive="#4f9cf5"
+          emissive="#2a251f"
           toneMapped={false}
         />
       </mesh>
@@ -71,7 +71,7 @@ export default function SkillOrbit({ position, active }: SkillOrbitProps) {
       {uniqueRadii.map((radius, i) => (
         <mesh key={i} rotation={[Math.PI / 2, 0, 0]}>
           <ringGeometry args={[radius - 0.02, radius + 0.02, 64]} />
-          <meshBasicMaterial ref={i === 0 ? ringMaterialRef : undefined} color="#4f9cf5" transparent opacity={0.1} side={THREE.DoubleSide} />
+          <meshBasicMaterial ref={i === 0 ? ringMaterialRef : undefined} color="#2a251f" transparent opacity={0.1} side={THREE.DoubleSide} />
         </mesh>
       ))}
 

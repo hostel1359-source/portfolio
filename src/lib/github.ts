@@ -22,6 +22,8 @@ export interface GitHubRepo {
   created_at: string;
   updated_at: string;
   pushed_at: string;
+  fork?: boolean;
+  archived?: boolean;
 }
 
 export interface GitHubData {
@@ -36,12 +38,12 @@ const GITHUB_USERNAME = 'mnvvshu';
 export async function fetchGitHubData(): Promise<GitHubData> {
   const [userRes, reposRes] = await Promise.all([
     fetch(`https://api.github.com/users/${GITHUB_USERNAME}`, {
-      headers: { Accept: 'application/vnd.github.v3+json' },
-      next: { revalidate: 3600 },
+      headers: { Accept: 'application/vnd.github+json' },
+      next: { revalidate: 300 },
     }),
-    fetch(`https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=30`, {
-      headers: { Accept: 'application/vnd.github.v3+json' },
-      next: { revalidate: 3600 },
+    fetch(`https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=pushed&per_page=100`, {
+      headers: { Accept: 'application/vnd.github+json' },
+      next: { revalidate: 300 },
     }),
   ]);
 
@@ -52,16 +54,20 @@ export async function fetchGitHubData(): Promise<GitHubData> {
   const user: GitHubUser = await userRes.json();
   const repos: GitHubRepo[] = await reposRes.json();
 
-  const totalStars = repos.reduce((sum, repo) => sum + repo.stargazers_count, 0);
+  const activeRepos = repos
+    .filter((r) => !r.fork && !r.archived && r.name.toLowerCase() !== GITHUB_USERNAME.toLowerCase())
+    .sort((a, b) => (b.pushed_at || b.updated_at).localeCompare(a.pushed_at || a.updated_at));
+
+  const totalStars = activeRepos.reduce((sum, repo) => sum + repo.stargazers_count, 0);
 
   const languageSet = new Set<string>();
-  repos.forEach((repo) => {
+  activeRepos.forEach((repo) => {
     if (repo.language) languageSet.add(repo.language);
   });
 
   return {
     user,
-    repos: repos.filter((r) => r.name !== GITHUB_USERNAME),
+    repos: activeRepos,
     totalStars,
     languages: Array.from(languageSet),
   };

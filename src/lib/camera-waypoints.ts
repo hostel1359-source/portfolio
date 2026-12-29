@@ -1,4 +1,19 @@
 import * as THREE from 'three';
+import {
+  ABOUT_START,
+  CONTACT_WALL_Z,
+  DOOR_LAYOUT,
+  DOOR_SPACING,
+  DOOR_START_Z,
+  GITHUB_DESK_Z,
+  GITHUB_START,
+  LETS_BUILD_DOOR_Z,
+  NOTEBOOK_VIEW_DIST,
+  NOTEBOOK_Z,
+  PROJECTS_START,
+  SKILLS_START,
+  SKILLS_Z,
+} from '@/lib/corridor-layout';
 
 export interface Waypoint {
   position: THREE.Vector3;
@@ -6,43 +21,72 @@ export interface Waypoint {
   threshold: number;
 }
 
-// Camera path through the corridor
-// Thresholds are scroll percentages (0-1)
-// Total scroll: Hero(200vh) + About(200vh) + Projects(500vh) + Skills(200vh) + GitHub(100vh) + Contact(100vh) = ~1300vh
-export const WAYPOINT_SEQUENCE: Waypoint[] = [
-  // 0%: Standing at entrance
-  { position: new THREE.Vector3(0, 1.6, 5), lookAt: new THREE.Vector3(0, 1.2, 0), threshold: 0 },
-  // 8%: Through Welcome door, book should be visible ahead
-  { position: new THREE.Vector3(0, 1.6, -4), lookAt: new THREE.Vector3(0, 1.2, -10), threshold: 0.08 },
-  // 14%: At the book (z=-11), reading it
-  { position: new THREE.Vector3(0, 1.6, -9), lookAt: new THREE.Vector3(0, 1.2, -12), threshold: 0.14 },
-  // 22%: Past the book, heading toward projects
-  { position: new THREE.Vector3(0, 1.6, -20), lookAt: new THREE.Vector3(0, 1.2, -25), threshold: 0.22 },
-  // 30%: Approaching first door (DevOS at z=-40)
-  { position: new THREE.Vector3(0, 1.6, -35), lookAt: new THREE.Vector3(0, 1.2, -40), threshold: 0.30 },
-  // 38%: At DevOS door
-  { position: new THREE.Vector3(0, 1.6, -42), lookAt: new THREE.Vector3(0, 1.2, -47), threshold: 0.38 },
-  // 44%: Between DevOS and Solana (z=-50)
-  { position: new THREE.Vector3(0, 1.6, -48), lookAt: new THREE.Vector3(0, 1.2, -53), threshold: 0.44 },
-  // 50%: At Solana door
-  { position: new THREE.Vector3(0, 1.6, -52), lookAt: new THREE.Vector3(0, 1.2, -57), threshold: 0.50 },
-  // 55%: Between Solana and Quantum (z=-60)
-  { position: new THREE.Vector3(0, 1.6, -58), lookAt: new THREE.Vector3(0, 1.2, -63), threshold: 0.55 },
-  // 60%: At Quantum door
-  { position: new THREE.Vector3(0, 1.6, -62), lookAt: new THREE.Vector3(0, 1.2, -67), threshold: 0.60 },
-  // 65%: Between Quantum and Ephemeral (z=-70)
-  { position: new THREE.Vector3(0, 1.6, -68), lookAt: new THREE.Vector3(0, 1.2, -73), threshold: 0.65 },
-  // 70%: At Ephemeral door
-  { position: new THREE.Vector3(0, 1.6, -72), lookAt: new THREE.Vector3(0, 1.2, -77), threshold: 0.70 },
-  // 76%: Past doors, into skills area (z=-90)
-  { position: new THREE.Vector3(0, 2, -88), lookAt: new THREE.Vector3(0, 1.2, -93), threshold: 0.76 },
-  // 82%: At GitHub desk (z=-120)
-  { position: new THREE.Vector3(0, 1.6, -115), lookAt: new THREE.Vector3(0, 1.2, -120), threshold: 0.82 },
-  // 90%: Approaching Let's Build door (z=-140)
-  { position: new THREE.Vector3(0, 1.6, -137), lookAt: new THREE.Vector3(0, 1.2, -142), threshold: 0.90 },
-  // 100%: At contact wall (z=-155)
-  { position: new THREE.Vector3(0, 1.6, -152), lookAt: new THREE.Vector3(0, 1.4, -157), threshold: 1.0 },
-];
+function buildWaypoints(): Waypoint[] {
+  const aboutMid = ABOUT_START + (PROJECTS_START - ABOUT_START) * 0.45;
+  const projectCount = Math.max(1, DOOR_LAYOUT.length);
+  const perProject = (SKILLS_START - PROJECTS_START) / projectCount;
+
+  const waypoints: Waypoint[] = [
+    { position: new THREE.Vector3(0, 1.6, 5), lookAt: new THREE.Vector3(0, 1.2, 0), threshold: 0 },
+    { position: new THREE.Vector3(0, 1.6, -3.5), lookAt: new THREE.Vector3(0, 1.5, NOTEBOOK_Z), threshold: ABOUT_START * 0.65 },
+    { position: new THREE.Vector3(0, 1.6, NOTEBOOK_Z + NOTEBOOK_VIEW_DIST), lookAt: new THREE.Vector3(0, 1.55, NOTEBOOK_Z), threshold: aboutMid },
+    { position: new THREE.Vector3(0, 1.6, -24), lookAt: new THREE.Vector3(0, 1.2, -30), threshold: PROJECTS_START - 0.01 },
+    {
+      position: new THREE.Vector3(0, 1.6, DOOR_START_Z + 5),
+      lookAt: new THREE.Vector3(0, 1.2, DOOR_START_Z),
+      threshold: PROJECTS_START + perProject * 0.1,
+    },
+  ];
+
+  DOOR_LAYOUT.forEach((door, i) => {
+    waypoints.push({
+      position: new THREE.Vector3(0, 1.6, door.z - 1),
+      lookAt: new THREE.Vector3(0, 1.2, door.z - 6),
+      threshold: door.center,
+    });
+
+    if (i < DOOR_LAYOUT.length - 1) {
+      const midZ = door.z - DOOR_SPACING * 0.5;
+      waypoints.push({
+        position: new THREE.Vector3(0, 1.6, midZ),
+        lookAt: new THREE.Vector3(0, 1.2, midZ - 5),
+        threshold: door.sliceStart + perProject,
+      });
+    }
+  });
+
+  waypoints.push(
+    {
+      position: new THREE.Vector3(0, 1.9, SKILLS_Z + 5),
+      lookAt: new THREE.Vector3(0, 1.3, SKILLS_Z),
+      threshold: SKILLS_START,
+    },
+    {
+      position: new THREE.Vector3(0, 1.9, SKILLS_Z - 4),
+      lookAt: new THREE.Vector3(0, 1.3, SKILLS_Z - 9),
+      threshold: SKILLS_START + (GITHUB_START - SKILLS_START) * 0.5,
+    },
+    {
+      position: new THREE.Vector3(0, 1.6, GITHUB_DESK_Z + 3.2),
+      lookAt: new THREE.Vector3(0, 1.25, GITHUB_DESK_Z - 0.2),
+      threshold: GITHUB_START,
+    },
+    {
+      position: new THREE.Vector3(0, 1.6, LETS_BUILD_DOOR_Z + 3),
+      lookAt: new THREE.Vector3(0, 1.2, LETS_BUILD_DOOR_Z - 2),
+      threshold: 0.955,
+    },
+    {
+      position: new THREE.Vector3(0, 1.6, CONTACT_WALL_Z + 3),
+      lookAt: new THREE.Vector3(0, 1.4, CONTACT_WALL_Z - 3),
+      threshold: 1.0,
+    }
+  );
+
+  return waypoints;
+}
+
+export const WAYPOINT_SEQUENCE: Waypoint[] = buildWaypoints();
 
 const _posResult = new THREE.Vector3();
 const _lookResult = new THREE.Vector3();
@@ -67,7 +111,8 @@ export const getWaypointAtProgress = (progress: number): { position: THREE.Vecto
   const start = WAYPOINT_SEQUENCE[startIndex];
   const end = WAYPOINT_SEQUENCE[startIndex + 1];
 
-  const localProgress = (progress - start.threshold) / (end.threshold - start.threshold);
+  const span = end.threshold - start.threshold;
+  const localProgress = span > 0 ? (progress - start.threshold) / span : 0;
   const easedProgress = smoothstep(0, 1, localProgress);
 
   _posResult.lerpVectors(start.position, end.position, easedProgress);

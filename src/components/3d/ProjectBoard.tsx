@@ -57,7 +57,7 @@ export default function ProjectBoard({ project, position, rotation, index, activ
     <group ref={groupRef} position={position} rotation={rotation}>
       <mesh material={boardMaterial} onClick={handleClick} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = 'auto'; }}>
         <boxGeometry args={[width, height, depth]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
 
       <mesh position={[0, height / 2 - 0.1, depth / 2 + 0.01]} material={stripMaterial}>
@@ -66,7 +66,7 @@ export default function ProjectBoard({ project, position, rotation, index, activ
 
       <mesh position={[0, height / 2 - 0.1, depth / 2 + 0.03]} material={stripMaterial}>
         <sphereGeometry args={[0.05, 16, 16]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
 
       <Html position={[0, 0.1, depth / 2 + 0.02]} transform distanceFactor={6} center>
@@ -76,7 +76,7 @@ export default function ProjectBoard({ project, position, rotation, index, activ
             width: '280px',
             cursor: 'pointer',
             fontFamily: 'Inter, -apple-system, sans-serif',
-            color: '#1a1a1a',
+            color: '#2a251f',
             pointerEvents: 'auto',
             userSelect: 'none',
           }}
@@ -85,7 +85,7 @@ export default function ProjectBoard({ project, position, rotation, index, activ
             #{String(index + 1).padStart(2, '0')}
           </div>
 
-          <h2 style={{ fontSize: '22px', fontWeight: 700, margin: '0 0 6px 0', color: '#1a1a1a' }}>
+          <h2 style={{ fontSize: '22px', fontWeight: 700, margin: '0 0 6px 0', color: '#2a251f' }}>
             {project.title}
           </h2>
 

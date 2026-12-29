@@ -10,28 +10,34 @@ const config: Config = {
     extend: {
       colors: {
         paper: {
-          DEFAULT: '#f5f0eb',
-          light: '#faf5ee',
-          cream: '#f0ebe3',
+          DEFAULT: '#efe7d6',
+          light: '#f6f0e3',
+          cream: '#ddd2bb',
         },
         wood: {
-          DEFAULT: '#5c4a3a',
-          light: '#8b7355',
+          DEFAULT: '#2a251f',
+          light: '#6b6152',
         },
         ink: {
-          DEFAULT: '#1a1a1a',
-          light: '#3a3a3a',
-          muted: '#8a8578',
+          DEFAULT: '#2a251f',
+          light: '#6b6152',
+          muted: '#8a7f6d',
         },
         accent: {
-          blue: '#4f9cf5',
-          violet: '#8b5cf6',
-          cyan: '#38bdf8',
+          blue: '#2a251f',
+          violet: '#b4472c',
+          cyan: '#d9c9a3',
+          butter: '#e3cf9e',
+          peach: '#b4472c',
+          sky: '#d9c9a3',
         },
       },
       fontFamily: {
-        display: ['var(--font-space-grotesk)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-instrument-serif)', 'var(--font-space-grotesk)', 'serif'],
+        sans: ['var(--font-space-grotesk)', 'system-ui', 'sans-serif'],
+        pixel: ['var(--font-silkscreen)', 'monospace'],
         mono: ['var(--font-jetbrains-mono)', 'monospace'],
+        hand: ['var(--font-caveat)', 'cursive'],
       },
       animation: {
         'float': 'float 6s ease-in-out infinite',

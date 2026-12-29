@@ -3,17 +3,25 @@
 @tailwind utilities;
 
 :root {
-  --color-paper: #f5f0eb;
-  --color-paper-light: #faf5ee;
-  --color-cream: #f0ebe3;
-  --color-wood: #5c4a3a;
-  --color-wood-light: #8b7355;
-  --color-ink: #1a1a1a;
-  --color-ink-light: #3a3a3a;
-  --color-ink-muted: #8a8578;
-  --color-accent-blue: #4f9cf5;
-  --color-accent-violet: #8b5cf6;
-  --color-accent-cyan: #38bdf8;
+  --color-paper: #efe7d6;
+  --color-paper-light: #f6f0e3;
+  --color-grid: #ddd2bb;
+  --color-cream: #e6dcc6;
+  --color-wood: #2a251f;
+  --color-wood-light: #2a251f;
+  --color-ink: #2a251f;
+  --color-ink-light: #4a4238;
+  --color-ink-muted: #6b6152;
+  --color-cobalt: #2a251f;
+  --color-tomato: #b4472c;
+  --color-butter: #e3cf9e;
+  --color-mint: #d9c9a3;
+  --color-peach: #b4472c;
+  --color-sky: #d9c9a3;
+  --color-night: #221e19;
+  --color-accent-blue: #2a251f;
+  --color-accent-violet: #b4472c;
+  --color-accent-cyan: #d9c9a3;
 }
 
 @layer base {
@@ -26,6 +34,7 @@
   html {
     background-color: var(--color-paper);
     color: var(--color-ink);
+    scroll-padding-top: 44px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -151,26 +160,73 @@
     outline-offset: 3px;
   }
 
-  /* Custom cursor */
-  .custom-cursor {
+  /* Vintage Lab Cursor (dot + mix-blend ring, GPU transform only) */
+  .lab-cur {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 24px;
-    height: 24px;
-    border: 2px solid var(--color-ink);
-    border-radius: 50%;
+    inset: 0;
     pointer-events: none;
     z-index: 9999;
-    transition: width 0.2s ease, height 0.2s ease;
-    transform: translate(-50%, -50%);
   }
 
-  .custom-cursor.hovering {
-    width: 40px;
-    height: 40px;
-    border-color: var(--color-accent-blue);
-    background: rgba(79, 156, 245, 0.08);
+  .lab-cur-dot {
+    position: fixed;
+    top: -4px;
+    left: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-tomato);
+    will-change: transform;
+  }
+
+  .lab-cur-ring {
+    position: fixed;
+    top: -18px;
+    left: -18px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid #2a251f;
+    box-shadow: 0 0 0 1.5px rgba(239, 231, 214, 0.85);
+    display: grid;
+    place-items: center;
+    will-change: transform;
+    transition: width 0.2s ease, height 0.2s ease, top 0.2s ease, left 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .lab-cur-ring span {
+    font-family: var(--font-silkscreen), var(--font-jetbrains-mono), monospace;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .lab-cur.cur-hov .lab-cur-ring {
+    top: -26px;
+    left: -26px;
+    width: 52px;
+    height: 52px;
+  }
+
+  .lab-cur.cur-lbl .lab-cur-ring {
+    top: -38px;
+    left: -38px;
+    width: 76px;
+    height: 76px;
+    background: var(--color-cobalt);
+    border-color: var(--color-ink);
+    mix-blend-mode: normal;
+  }
+
+  .lab-cur.cur-lbl .lab-cur-ring span {
+    opacity: 1;
+  }
+
+  .lab-cur.cur-down .lab-cur-ring {
+    scale: 0.9;
   }
 
   /* HUD Navigation - sketch style */
@@ -233,16 +289,279 @@
     transform: translateY(-50%) translateX(0);
   }
 
-  /* Subtle paper grain overlay */
+  /* ---------- Side-view flight tracker (under the status bar) ---------- */
+  .flight-strip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 65;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(239, 231, 214, 0.92) 0%, rgba(239, 231, 214, 0.72) 70%, rgba(239, 231, 214, 0) 100%);
+    contain: layout paint;
+  }
+
+  .flight-ground {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1px dashed rgba(42, 37, 31, 0.35);
+  }
+
+  .flight-runway {
+    position: absolute;
+    width: 74px;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, #2a251f 0 7px, #efe7d6 7px 11px);
+    border-top: 1px solid #2a251f;
+    border-bottom: 1px solid #2a251f;
+    box-sizing: content-box;
+  }
+
+  .flight-route {
+    position: absolute;
+    top: 0;
+    overflow: visible;
+  }
+
+  .flight-wp {
+    position: absolute;
+    height: 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform: translateX(-50%);
+  }
+  .flight-wp--start { transform: translateX(-26px); align-items: flex-start; }
+  .flight-wp--end { transform: translateX(calc(-100% + 26px)); align-items: flex-end; }
+
+  .flight-wp-tick {
+    width: 1px;
+    height: 5px;
+    background: rgba(42, 37, 31, 0.5);
+  }
+
+  .flight-wp-label {
+    margin-top: 1px;
+    font-family: var(--font-silkscreen), var(--font-jetbrains-mono), monospace;
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: rgba(42, 37, 31, 0.5);
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+
+  .flight-wp.is-active .flight-wp-label { color: #b4472c; }
+  .flight-wp.is-active .flight-wp-tick { background: #b4472c; height: 6px; }
+  .flight-wp:hover .flight-wp-label,
+  .flight-wp:focus-visible .flight-wp-label { color: #2a251f; }
+
+  .flight-plane {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+  }
+
+  .flight-body {
+    display: block;
+    transform-origin: 55% 55%;
+    filter: drop-shadow(0 1px 0 rgba(239, 231, 214, 0.9));
+  }
+
+  .flight-gear { transition: opacity 0.35s ease, transform 0.35s ease; }
+
+  .flight-prop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: flightProp 0.12s linear infinite alternate;
+  }
+
+  .flight-readout {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    margin-top: -6px;
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 12px;
+    color: #2a251f;
+    white-space: nowrap;
+  }
+
+  @keyframes flightProp {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(0.25); }
+  }
+
+  @media (max-width: 640px) {
+    .flight-wp:not(.is-active) .flight-wp-label { display: none; }
+    .flight-readout { font-size: 8px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flight-prop { animation: none; }
+    .flight-gear { transition: none; }
+  }
+
+  /* Keyboard room entrances: fixed (focusing them must never scroll the page),
+     invisible until a keyboard user tabs into them */
+  .room-skip {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .room-skip:focus-within {
+    clip-path: none;
+    width: auto;
+    height: auto;
+    overflow: visible;
+  }
+  .room-skip button {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 2px solid #2a251f;
+    background: #efe7d6;
+    color: #2a251f;
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .room-skip button:focus-visible { outline: 3px solid #b4472c; outline-offset: 2px; }
+
+  /* ---------- In-room HUD ---------- */
+  .room-hud {
+    position: fixed;
+    left: 20px;
+    bottom: 84px;
+    z-index: 72;
+    width: min(calc(100vw - 40px), 440px);
+    padding: 12px 16px 14px;
+    background: rgba(34, 30, 25, 0.92);
+    color: #efe7d6;
+    border: 2px solid #2a251f;
+    border-radius: 14px;
+    box-shadow: 5px 5px 0 #b4472c;
+    font-family: var(--font-space-grotesk), sans-serif;
+    animation: roomHudIn 0.35s ease-out both;
+  }
+  .room-hud:focus { outline: none; }
+  .room-hud__title { display: flex; align-items: baseline; gap: 12px; }
+  .room-hud__title strong {
+    font-family: var(--font-instrument-serif), serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.7rem;
+    line-height: 1;
+  }
+  .room-hud__num { font-family: var(--font-silkscreen), monospace; font-size: 0.7rem; color: #e3cf9e; }
+  .room-hud__hint { margin: 6px 0 12px; font-size: 0.82rem; color: #d9c9a3; }
+  .room-hud__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .room-hud__btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1.5px solid rgba(239, 231, 214, 0.35);
+    background: transparent;
+    color: #efe7d6;
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, box-shadow 0.25s ease, border-color 0.2s ease;
+  }
+  .room-hud__btn:hover,
+  .room-hud__btn:focus-visible { border-color: #e3cf9e; background: rgba(227, 207, 158, 0.12); }
+  .room-hud__btn--primary { background: #e3cf9e; color: #2a251f; border-color: #e3cf9e; }
+  .room-hud__btn--primary:hover,
+  .room-hud__btn--primary:focus-visible { background: #f0dfb3; }
+  .room-hud__btn.is-glowing {
+    border-color: #ffd596;
+    color: #ffe8c2;
+    animation: doorGlow 1.4s ease-in-out infinite;
+  }
+
+  .room-exit-prompt {
+    position: fixed;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    z-index: 72;
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: 2px solid #ffd596;
+    background: rgba(34, 30, 25, 0.82);
+    color: #ffe8c2;
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    animation: doorGlow 1.4s ease-in-out infinite, roomHudIn 0.25s ease-out both;
+  }
+
+  @keyframes doorGlow {
+    0%, 100% { box-shadow: 0 0 0 rgba(255, 196, 120, 0), 0 0 6px rgba(255, 196, 120, 0.35); }
+    50% { box-shadow: 0 0 18px rgba(255, 196, 120, 0.75), 0 0 34px rgba(255, 170, 90, 0.35); }
+  }
+  @keyframes roomHudIn {
+    from { opacity: 0; translate: 0 8px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .room-hud, .room-exit-prompt, .room-hud__btn.is-glowing { animation: none; }
+  }
+
+  /* Graph paper background utility */
+  .vamsi-grid {
+    background-color: var(--color-paper);
+    background-image:
+      linear-gradient(var(--color-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  /* Vintage peripheral lens haze + static paper fibre (no blend modes / backdrop filters = zero per-frame cost) */
   .grain-overlay {
     position: fixed;
     inset: 0;
     z-index: 60;
     pointer-events: none;
-    opacity: 0.01;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
-    background-repeat: repeat;
-    background-size: 256px 256px;
+    opacity: 0.28;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.13 0 0 0 0 0.1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse at center, transparent 48%, rgba(42, 37, 31, 0.26) 100%);
+    background-size: 160px 160px, 100% 100%;
+  }
+
+  .vintage-lens {
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at center, transparent 52%, rgba(214, 196, 158, 0.2) 82%, rgba(58, 44, 30, 0.32) 100%),
+      linear-gradient(180deg, rgba(196, 168, 120, 0.06), rgba(120, 90, 60, 0.08));
   }
 }
 
@@ -296,15 +615,26 @@
   to { opacity: 1; transform: scale(1); }
 }
 
+/* Modal dialog scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(10, 8, 6, 0.85);
+  backdrop-filter: blur(12px);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-bounce {
+    animation: none;
   }
 }
 
@@ -313,7 +643,7 @@
   .hud-nav {
     display: none;
   }
-  .custom-cursor {
+  .lab-cur {
     display: none;
   }
 }

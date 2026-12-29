@@ -112,7 +112,7 @@ export default function SharinganEye() {
                 <path
                   d="M50,50 Q65,20 50,10 Q35,20 50,50"
                   fill="none"
-                  stroke="#1a1a1a"
+                  stroke="#2a251f"
                   strokeWidth="3.5"
                 />
                 <path
@@ -121,12 +121,12 @@ export default function SharinganEye() {
                   opacity="0.7"
                 />
                 {/* Tomoe dot */}
-                <circle cx="50" cy="18" r="4" fill="#1a1a1a" />
+                <circle cx="50" cy="18" r="4" fill="#2a251f" />
               </g>
             ))}
             {/* Inner ring */}
-            <circle cx="50" cy="50" r="12" fill="none" stroke="#1a1a1a" strokeWidth="2" />
-            <circle cx="50" cy="50" r="8" fill="none" stroke="#1a1a1a" strokeWidth="1.5" opacity="0.6" />
+            <circle cx="50" cy="50" r="12" fill="none" stroke="#2a251f" strokeWidth="2" />
+            <circle cx="50" cy="50" r="8" fill="none" stroke="#2a251f" strokeWidth="1.5" opacity="0.6" />
           </svg>
 
           {/* Pupil */}

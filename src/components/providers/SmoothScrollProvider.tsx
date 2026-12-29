@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ReactLenis, type LenisRef } from 'lenis/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -15,8 +15,19 @@ interface SmoothScrollProviderProps {
 
 export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
   const lenisRef = useRef<LenisRef>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+
     function update(time: number) {
       const lenis = lenisRef.current?.lenis;
       if (lenis) {
@@ -26,6 +37,12 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
 
     gsap.ticker.add(update);
     gsap.ticker.lagSmoothing(0);
+
+    // Freeze page scroll while you are inside a project room (wheel = look around)
+    const freeze = () => lenisRef.current?.lenis?.stop();
+    const thaw = () => lenisRef.current?.lenis?.start();
+    window.addEventListener('doorEnter', freeze);
+    window.addEventListener('roomExited', thaw);
 
     const onScroll = () => {
       ScrollTrigger.update();
@@ -42,8 +59,14 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
     return () => {
       gsap.ticker.remove(update);
       clearTimeout(timer);
+      window.removeEventListener('doorEnter', freeze);
+      window.removeEventListener('roomExited', thaw);
     };
-  }, []);
+  }, [reducedMotion]);
+
+  if (reducedMotion) {
+    return <>{children}</>;
+  }
 
   return (
     <ReactLenis
@@ -51,11 +74,12 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
       ref={lenisRef}
       options={{
         autoRaf: false,
-        duration: 2.0,
-        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        // Frame-based lerp instead of a long 1.45s tween: still buttery, but the
+        // page follows your wheel immediately (the old setting felt like lag).
+        lerp: 0.11,
         smoothWheel: true,
-        wheelMultiplier: 0.5,
-        touchMultiplier: 1,
+        wheelMultiplier: 1,
+        touchMultiplier: 1.4,
       }}
     >
       {children}

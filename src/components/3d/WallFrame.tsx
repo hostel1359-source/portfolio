@@ -34,38 +34,38 @@ export default function WallFrame({ position, rotation, width, height, color, la
       {/* Top frame */}
       <mesh position={[0, height / 2 - frameWidth / 2, thickness / 2]} material={frameMaterial}>
         <boxGeometry args={[width, frameWidth, thickness]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
       {/* Bottom frame */}
       <mesh position={[0, -height / 2 + frameWidth / 2, thickness / 2]} material={frameMaterial}>
         <boxGeometry args={[width, frameWidth, thickness]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
       {/* Left frame */}
       <mesh position={[-width / 2 + frameWidth / 2, 0, thickness / 2]} material={frameMaterial}>
         <boxGeometry args={[frameWidth, height - frameWidth * 2, thickness]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
       {/* Right frame */}
       <mesh position={[width / 2 - frameWidth / 2, 0, thickness / 2]} material={frameMaterial}>
         <boxGeometry args={[frameWidth, height - frameWidth * 2, thickness]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
 
       {/* Backing */}
       <mesh position={[0, 0, 0]} material={backMaterial}>
         <planeGeometry args={[width, height]} />
-        <Outlines thickness={0.02} color="#1a1a1a" />
+        <Outlines thickness={0.02} color="#2a251f" />
       </mesh>
 
       <Html position={[0, -height / 2 - 0.2, 0]} center transform distanceFactor={10}>
         <div style={{
           fontFamily: 'JetBrains Mono, monospace',
           fontSize: '14px',
-          color: '#1a1a1a',
+          color: '#2a251f',
           background: '#f0ebe3',
           padding: '4px 8px',
-          border: '1px solid #1a1a1a',
+          border: '1px solid #2a251f',
           whiteSpace: 'nowrap'
         }}>
           {label}

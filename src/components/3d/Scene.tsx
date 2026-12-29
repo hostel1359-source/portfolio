@@ -1,8 +1,8 @@
 'use client';
 
-import React, { Suspense, useMemo, useRef, useCallback } from 'react';
+import React, { Suspense, useRef, useCallback, memo, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Preload } from '@react-three/drei';
+import { PerformanceMonitor } from '@react-three/drei';
 import CorridorEnvironment from './CorridorEnvironment';
 import CameraRig from './CameraRig';
 import SkillCloud from './SkillCloud';
@@ -10,127 +10,151 @@ import DeskSetup from './DeskSetup';
 import StudioCharacter from './StudioCharacter';
 import DoorFrame from './DoorFrame';
 import DecorativeObjects from './DecorativeObjects';
-import WallFrame from './WallFrame';
 import PaintingFrame from './PaintingFrame';
-import WallPoetry from './WallPoetry';
 import AboutNotebook from './AboutNotebook';
 import ProjectDoor from './ProjectDoor';
-import SketchPostProcessing from './SketchPostProcessing';
 import ContactWall from './ContactWall';
-import SakuraParticles from './SakuraParticles';
-import FireflyParticles from './FireflyParticles';
-import SharinganWallPiece from './SharinganWallPiece';
 import ToyVehicles from './ToyVehicles';
 import FloatingQuote from './FloatingQuote';
-import { PROJECTS } from '@/data/projects';
+import SketchPostProcessing from './SketchPostProcessing';
+import {
+  CONTACT_WALL_Z,
+  DOOR_LAYOUT,
+  DOOR_START_Z,
+  GITHUB_DESK_Z,
+  LETS_BUILD_DOOR_Z,
+  NOTEBOOK_Z,
+  PAINTING_BUST_Z,
+  PAINTING_MONA_Z,
+  SKILLS_Z,
+  WELCOME_DOOR_Z,
+} from '@/lib/corridor-layout';
 
 interface SceneProps {
-  scrollProgress: number;
+  scrollRef: React.MutableRefObject<number>;
   mouseRef: React.RefObject<{ x: number; y: number }>;
   performanceTier?: 'high' | 'medium' | 'low';
 }
 
-function getActiveSection(progress: number): string {
-  if (progress < 0.15) return 'hero';
-  if (progress < 0.3) return 'about';
-  if (progress < 0.65) return 'projects';
-  if (progress < 0.8) return 'skills';
-  if (progress < 0.9) return 'github';
-  return 'contact';
+/**
+ * Render-resolution budget. A 4K or high-DPI screen at devicePixelRatio 1.5
+ * means 15-20 million pixels per frame through bloom + grain — that is what made
+ * it crawl even on strong GPUs. We cap the total rendered pixels instead; the
+ * grainy vintage post-processing hides the softer upscale completely.
+ */
+const PIXEL_BUDGET = { high: 2_300_000, medium: 1_600_000, low: 1_000_000 } as const;
+const MIN_DPR = 0.5;
+
+function budgetDpr(tier: 'high' | 'medium' | 'low'): number {
+  if (typeof window === 'undefined') return 1;
+  const px = window.innerWidth * window.innerHeight;
+  const ideal = Math.sqrt(PIXEL_BUDGET[tier] / Math.max(1, px));
+  return Math.max(MIN_DPR, Math.min(window.devicePixelRatio || 1, 1.25, ideal));
 }
 
-export default function Scene({ scrollProgress, mouseRef }: SceneProps) {
-  const activeSection = useMemo(() => getActiveSection(scrollProgress), [scrollProgress]);
+function SceneComponent({ scrollRef, mouseRef, performanceTier = 'high' }: SceneProps) {
   const lookAtOverrideRef = useRef<[number, number, number] | null>(null);
+  const [maxDpr, setMaxDpr] = useState(1);
+  const [dpr, setDpr] = useState(1);
+  const factorRef = useRef(1);
 
-  const handleLookAt = useCallback((pos: [number, number, number]) => {
-    lookAtOverrideRef.current = pos;
-  }, []);
+  // Recompute the ceiling on resize; the PerformanceMonitor then scales inside it.
+  useEffect(() => {
+    const apply = () => {
+      const ceiling = budgetDpr(performanceTier);
+      setMaxDpr(ceiling);
+      setDpr(Math.round((MIN_DPR + (ceiling - MIN_DPR) * factorRef.current) * 100) / 100);
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    return () => window.removeEventListener('resize', apply);
+  }, [performanceTier]);
 
   // Door click is handled internally by ProjectDoor dispatching doorEnter event
   const handleDoorClick = useCallback(() => {}, []);
 
   return (
     <Canvas
-      camera={{ position: [0, 1.6, 5], fov: 50, near: 0.1, far: 200 }}
-      dpr={[1, 2]}
-      gl={{ antialias: false, powerPreference: 'high-performance' }}
+      camera={{ position: [0, 1.6, 5], fov: 50, near: 0.1, far: 140 }}
+      dpr={dpr}
+      gl={{
+        antialias: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+      }}
       style={{ pointerEvents: 'auto' }}
     >
+      <PerformanceMonitor
+        factor={1}
+        flipflops={4}
+        onChange={({ factor }) => {
+          factorRef.current = factor;
+          setDpr(Math.round((MIN_DPR + (maxDpr - MIN_DPR) * factor) * 100) / 100);
+        }}
+      />
       <Suspense fallback={null}>
         <CorridorEnvironment />
-        <CameraRig scrollProgress={scrollProgress} mouseRef={mouseRef} lookAtOverride={lookAtOverrideRef} />
+        <CameraRig scrollRef={scrollRef} mouseRef={mouseRef} lookAtOverride={lookAtOverrideRef} />
 
-        {/* --- z=0: ENTRANCE --- */}
-        <group position={[0, 0, 0]}>
-          <StudioCharacter position={[0, 0, 0]} mouseRef={mouseRef} />
-          <DoorFrame position={[0, 0, -2]} label="Welcome" color="#4f9cf5" />
-        </group>
+        {/* --- z=0: ENTRANCE statue, Welcome door a good walk behind it --- */}
+        <StudioCharacter position={[0, 0, 0]} mouseRef={mouseRef} />
+        <DoorFrame position={[0, 0, WELCOME_DOOR_Z]} label="Welcome" color="#2a251f" />
 
-        {/* --- z=-9: NOTEBOOK right where camera pauses --- */}
-        <AboutNotebook position={[0, 1.6, -9]} scrollProgress={scrollProgress} />
+        {/* --- Notebook: visible closed through the door, opens as you walk up --- */}
+        <AboutNotebook position={[0, 1.6, NOTEBOOK_Z]} scrollRef={scrollRef} />
 
         {/* Naruto art in the corridor — Itachi & Obito only */}
         <PaintingFrame position={[-3.85, 2, -20]} rotation={[0, Math.PI / 2, 0]} width={1.6} height={2.1} imagePath="/itachi.jpg" label="Itachi Uchiha" />
         <PaintingFrame position={[3.85, 2, -28]} rotation={[0, -Math.PI / 2, 0]} width={1.6} height={2.1} imagePath="/obito.jpg" label="Obito Uchiha" />
 
-        {/* --- z=-40 to -70: PROJECT DOORS on walls --- */}
-        {PROJECTS.map((project, i) => (
+        {/* --- PROJECT DOORS along corridor walls --- */}
+        {DOOR_LAYOUT.map(({ project, index, x, z, rotationY }) => (
           <ProjectDoor
             key={project.id}
             projectId={project.id}
             title={project.title}
             icon={project.icon}
-            index={i}
+            index={index}
             accentColor={project.accentColor}
-            position={[i % 2 === 0 ? -3.9 : 3.9, 0, -40 + -i * 10]}
-            rotation={[0, i % 2 === 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
+            position={[x, 0, z]}
+            rotation={[0, rotationY, 0]}
             onDoorClick={handleDoorClick}
           />
         ))}
 
         {/* === FLOATING QUOTES — alternate left/right, slide in on approach === */}
         <FloatingQuote text={'"First, solve the problem.\nThen, write the code."'} author="John Johnson" position={[0, 1.8, -25]} side="left" />
-        <FloatingQuote text={"Any fool can write code\nthat a computer can understand.\nGood programmers write code\nthat humans can understand."} author="Martin Fowler" position={[0, 1.8, -48]} side="right" triggerDistance={14} />
-        <FloatingQuote text={'"Simplicity is the\nsoul of efficiency."'} author="Austin Freeman" position={[0, 1.8, -65]} side="left" />
-        <FloatingQuote text={'"It\'s not a bug —\nit\'s an undocumented feature."'} position={[0, 1.8, -85]} side="right" />
-        <FloatingQuote text={'"The best error message\nis the one that\nnever shows up."'} author="Thomas Fuchs" position={[0, 1.8, -95]} side="left" />
-        <FloatingQuote text={'"Talk is cheap.\nShow me the code."'} author="Linus Torvalds" position={[0, 1.8, -108]} side="right" />
-        <FloatingQuote text={'"Code never lies,\ncomments sometimes do."'} author="Ron Jeffries" position={[0, 1.8, -130]} side="left" />
+        <FloatingQuote text={"Any fool can write code\nthat a computer can understand.\nGood programmers write code\nthat humans can understand."} author="Martin Fowler" position={[0, 1.8, DOOR_START_Z - 8]} side="right" />
+        <FloatingQuote text={'"Simplicity is the\nsoul of efficiency."'} author="Austin Freeman" position={[0, 1.8, DOOR_START_Z - 28]} side="left" />
+        <FloatingQuote text={'"It\'s not a bug,\nit\'s an undocumented feature."'} position={[0, 1.8, DOOR_START_Z - 36]} side="left" />
+        <FloatingQuote text={'"Talk is cheap.\nShow me the code."'} author="Linus Torvalds" position={[0, 1.8, GITHUB_DESK_Z + 12]} side="right" />
+        <FloatingQuote text={'"Code never lies,\ncomments sometimes do."'} author="Ron Jeffries" position={[0, 1.8, LETS_BUILD_DOOR_Z + 9]} side="left" />
 
-        {/* --- z=-78: SKILLS LABEL (no door) --- */}
-        <group position={[0, 3.4, -78]}>
-          <pointLight position={[0, 0, 1]} intensity={1.5} distance={10} color="#10b981" />
-        </group>
+        {/* --- SKILLS CLOUD --- */}
+        <SkillCloud position={[0, 1.5, SKILLS_Z]} />
 
-        {/* --- z=-80 to -100: SKILLS scattered along the corridor --- */}
-        <SkillCloud position={[0, 1.5, -90]} active={activeSection === 'skills' || activeSection === 'projects'} />
-
-        {/* --- z=-110: TERMINAL LABEL (no door) --- */}
-        <group position={[0, 3.4, -110]}>
-          <pointLight position={[0, 0, 1]} intensity={1.5} distance={10} color="#f59e0b" />
-        </group>
-
-        {/* --- z=-120: GITHUB TERMINAL --- */}
-        <group position={[0, 0, -120]}>
+        {/* --- GITHUB TERMINAL --- */}
+        <group position={[0, 0, GITHUB_DESK_Z]}>
           <DeskSetup position={[0, 0, 0]} />
         </group>
 
         {/* Paintings between computer and Let's Build door */}
-        <PaintingFrame position={[-3.85, 2, -128]} rotation={[0, Math.PI / 2, 0]} width={1.8} height={2.4} imagePath="/mona-lisa.jpg" label="Mona Lisa" />
-        <PaintingFrame position={[3.85, 2, -134]} rotation={[0, -Math.PI / 2, 0]} width={1.8} height={2.4} imagePath="/greek-bust.jpg" label="Greek Philosopher" />
+        <PaintingFrame position={[-3.85, 2, PAINTING_MONA_Z]} rotation={[0, Math.PI / 2, 0]} width={1.8} height={2.4} imagePath="/mona-lisa.jpg" label="Mona Lisa" />
+        <PaintingFrame position={[3.85, 2, PAINTING_BUST_Z]} rotation={[0, -Math.PI / 2, 0]} width={1.8} height={2.4} imagePath="/greek-bust.jpg" label="Greek Philosopher" />
 
-        {/* --- z=-140: DOOR before CONTACT --- */}
-        <DoorFrame position={[0, 0, -140]} label="Let's Build" color="#8b5cf6" />
+        {/* --- DOOR before CONTACT --- */}
+        <DoorFrame position={[0, 0, LETS_BUILD_DOOR_Z]} label="Let's Build" color="#b4472c" />
 
-        {/* --- z=-155: CONTACT WALL --- */}
-        <ContactWall position={[0, 0, -155]} />
+        {/* --- CONTACT WALL --- */}
+        <ContactWall position={[0, 0, CONTACT_WALL_Z]} />
         <DecorativeObjects />
         <ToyVehicles />
 
-        <SketchPostProcessing />
-        <Preload all />
+        <SketchPostProcessing tier={performanceTier} />
       </Suspense>
     </Canvas>
   );
 }
+
+const Scene = memo(SceneComponent);
+export default Scene;

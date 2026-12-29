@@ -1,104 +1,74 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect, lazy, Suspense } from 'react';
-import { SmoothScrollProvider } from '@/components/providers/SmoothScrollProvider';
-import { useScrollProgressController } from '@/hooks/useScrollProgress';
-import { useMouseParallax } from '@/hooks/useMouseParallax';
-import { useWebGLSupport } from '@/hooks/useWebGLSupport';
-import { useDeviceTier } from '@/hooks/useDeviceTier';
-import LoadingScreen from '@/components/ui/LoadingScreen';
-import CustomCursor from '@/components/ui/CustomCursor';
-import FloatingDock from '@/components/ui/FloatingDock';
-import RepoArchiveDialog from '@/components/ui/RepoArchiveDialog';
-import WebGLFallback from '@/components/ui/WebGLFallback';
-import ProjectSidePanel from '@/components/ui/ProjectSidePanel';
-import HeroSection from '@/components/sections/HeroSection';
-import AboutSection from '@/components/sections/AboutSection';
-import ProjectsSection from '@/components/sections/ProjectsSection';
-import SkillsSection from '@/components/sections/SkillsSection';
-import GitHubSection from '@/components/sections/GitHubSection';
-import ContactSection from '@/components/sections/ContactSection';
-import FlightPath from '@/components/ui/FlightPath';
-import RoomHud from '@/components/ui/RoomHud';
+import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+import Lenis from 'lenis';
+import { PAGE_VH } from '@/world/layout';
+import { rt, useUI } from '@/world/store';
+import Archive from '@/ui/Archive';
+import Captions from '@/ui/Captions';
+import Fallback from '@/ui/Fallback';
+import Header from '@/ui/Header';
+import Intro from '@/ui/Intro';
+import RoomPanel from '@/ui/RoomPanel';
 
-const Scene = lazy(() => import('@/components/3d/Scene'));
+const World = dynamic(() => import('@/world/World'), { ssr: false });
 
-function PortfolioContent() {
-  const { progressRef, activeSectionIndex, subscribe } = useScrollProgressController();
-  const mouseRef = useMouseParallax();
-  const { supported: webglSupported } = useWebGLSupport();
-  const deviceTier = useDeviceTier();
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [archiveOpen, setArchiveOpen] = useState(false);
-  const [archiveProjectId, setArchiveProjectId] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const handleLoadComplete = useCallback(() => {
-    setIsLoaded(true);
-  }, []);
-
-  const openArchive = useCallback((projectId: string | null = null) => {
-    setArchiveProjectId(projectId);
-    setArchiveOpen(true);
-  }, []);
-
-  useEffect(() => {
-    const handler = () => openArchive(null);
-    window.addEventListener('openRepoArchive', handler);
-    return () => window.removeEventListener('openRepoArchive', handler);
-  }, [openArchive]);
-
-  if (!webglSupported) {
-    return <WebGLFallback />;
+function hasWebGL() {
+  try {
+    return Boolean(document.createElement('canvas').getContext('webgl2'));
+  } catch {
+    return false;
   }
-
-  return (
-    <>
-      {!isLoaded && <LoadingScreen onComplete={handleLoadComplete} />}
-      <CustomCursor />
-      <div className="vintage-lens" aria-hidden="true" />
-      <div className="grain-overlay" aria-hidden="true" />
-      <FlightPath subscribe={subscribe} />
-
-      <div ref={containerRef} className="relative min-h-screen">
-        <div className="canvas-container" aria-hidden="true">
-          <Suspense fallback={null}>
-            <Scene
-              scrollRef={progressRef}
-              mouseRef={mouseRef}
-              performanceTier={deviceTier}
-            />
-          </Suspense>
-        </div>
-
-        <main className="relative z-10 pointer-events-none">
-          <HeroSection isLoaded={isLoaded} onOpenArchive={() => openArchive(null)} />
-          <AboutSection />
-          <ProjectsSection />
-          <SkillsSection />
-          <GitHubSection />
-          <ContactSection />
-        </main>
-      </div>
-
-      <ProjectSidePanel subscribe={subscribe} onOpenArchive={openArchive} />
-      <RoomHud />
-
-      <FloatingDock activeSectionIndex={activeSectionIndex} onOpenArchive={() => openArchive(null)} />
-
-      <RepoArchiveDialog
-        open={archiveOpen}
-        initialProjectId={archiveProjectId}
-        onClose={() => setArchiveOpen(false)}
-      />
-    </>
-  );
 }
 
 export default function HomePage() {
+  const [webgl, setWebgl] = useState(true);
+  const started = useUI((s) => s.started);
+
+  useEffect(() => {
+    if (!hasWebGL()) {
+      setWebgl(false);
+      return;
+    }
+    window.history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+
+    const measure = () => {
+      rt.max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // advanced by the director inside the render loop, not by its own timer
+      rt.lenis = new Lenis({ autoRaf: false, lerp: 0.1, wheelMultiplier: 0.95 });
+      rt.lenis.stop();
+    }
+    return () => {
+      window.removeEventListener('resize', measure);
+      rt.lenis?.destroy();
+      rt.lenis = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (started) rt.lenis?.start();
+  }, [started]);
+
+  if (!webgl) return <Fallback />;
+
   return (
-    <SmoothScrollProvider>
-      <PortfolioContent />
-    </SmoothScrollProvider>
+    <>
+      <div className="stage" aria-hidden="true">
+        <World />
+      </div>
+      <div style={{ height: `${PAGE_VH}vh` }} aria-hidden="true" />
+      <Header />
+      <Captions />
+      <RoomPanel />
+      <Archive />
+      <Intro />
+    </>
   );
 }

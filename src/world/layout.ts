@@ -1,0 +1,204 @@
+import { CORRIDOR_PROJECTS } from '@/data/projects';
+import type { SkillCategory } from '@/data/skills';
+
+/**
+ * The whole site is one walk along -z, from dawn to night.
+ * `p` is scroll progress, 0..1. Everything (camera, sky, captions, nav) is keyed to it.
+ */
+export const PAGE_VH = 1500;
+
+export const SECTIONS = [
+  { id: 'hero', label: 'Start', start: 0, rest: 0 },
+  { id: 'about', label: 'About', start: 0.1, rest: 0.158 },
+  { id: 'projects', label: 'Projects', start: 0.215, rest: 0.27 },
+  { id: 'skills', label: 'Skills', start: 0.715, rest: 0.768 },
+  { id: 'repos', label: 'Repos', start: 0.835, rest: 0.885 },
+  { id: 'contact', label: 'Contact', start: 0.945, rest: 1 },
+] as const;
+
+export function sectionAt(p: number): number {
+  let i = 0;
+  while (i < SECTIONS.length - 1 && p >= SECTIONS[i + 1].start) i++;
+  return i;
+}
+
+export const PALETTE = {
+  bone: '#f8ecdd',
+  salmon: '#f79a84',
+  coral: '#f0573f',
+  rosa: '#e8437a',
+  marigold: '#fbb02d',
+  cobalt: '#2b4ae0',
+  teal: '#0f9490',
+  plum: '#54206b',
+  ink: '#1b1233',
+} as const;
+
+/** Front step to back step. Each step is one kind of skill. */
+export const STEPS: { cat: SkillCategory; color: string }[] = [
+  { cat: 'languages', color: PALETTE.coral },
+  { cat: 'frameworks', color: PALETTE.marigold },
+  { cat: 'ai-ml', color: PALETTE.salmon },
+  { cat: 'tools', color: PALETTE.cobalt },
+  { cat: 'blockchain', color: PALETTE.plum },
+];
+
+// ---------- pavilions (one per featured project) ----------
+export const PAV = { w: 10, d: 8.6, h: 6.2, front: 5.2, doorW: 2.6, doorH: 4.3, doorShift: 2.5 };
+
+export interface PavilionSpec {
+  id: string;
+  index: number;
+  side: 1 | -1; // 1 = right of the path
+  z: number;
+  x: number;
+  doorZ: number;
+  rest: number;
+  wall: string;
+  back: string;
+  door: string;
+}
+
+const LOOKS = [
+  { wall: PALETTE.coral, back: PALETTE.marigold, door: PALETTE.cobalt },
+  { wall: PALETTE.cobalt, back: PALETTE.salmon, door: PALETTE.marigold },
+  { wall: PALETTE.marigold, back: PALETTE.rosa, door: PALETTE.plum },
+  { wall: PALETTE.teal, back: PALETTE.coral, door: PALETTE.bone },
+];
+
+export const PAVILIONS: PavilionSpec[] = CORRIDOR_PROJECTS.map((project, index) => {
+  // the sun crosses overhead at noon, halfway along: rooms 1-2 face the morning, 3-4 the afternoon
+  const side: 1 | -1 = index < 2 ? 1 : -1;
+  const z = -52 - index * 18;
+  return {
+    id: project.id,
+    index,
+    side,
+    z,
+    x: side * (PAV.front + PAV.d / 2),
+    doorZ: z - PAV.doorShift,
+    rest: 0.27 + index * 0.11,
+    ...LOOKS[index % LOOKS.length],
+  };
+});
+
+export const BOOK = { x: 3.3, z: -30.5 };
+export const GALLERY_Z = -124;
+export const SKILLS_Z = -146;
+export const TOWER_Z = -186;
+export const PIER_END_Z = -206;
+
+// ---------- camera ----------
+interface Key {
+  p: number;
+  pos: [number, number, number];
+  look: [number, number, number];
+  /** extra distance to back off on tall, narrow screens */
+  pull?: number;
+  /** slides the subject sideways on wide screens, to leave room for the text */
+  shift?: number;
+  /** same, but on portrait screens */
+  turn?: number;
+}
+
+const KEYS: Key[] = [
+  { p: 0, pos: [-5.4, 1.9, 21.6], look: [-0.5, 1.75, 0], pull: 23 },
+  { p: 0.045, pos: [-1.5, 3.3, 9], look: [0, 3.2, -4], pull: 6 },
+  { p: 0.075, pos: [0, 3.8, 0.6], look: [0.3, 3, -12] },
+  { p: 0.11, pos: [0.2, 2.7, -10], look: [2, 2.4, -30] },
+  { p: 0.15, pos: [-0.2, 2.25, -20.6], look: [0.9, 2.3, -30.5], pull: 2.5 },
+  { p: 0.172, pos: [-0.8, 2.2, -22.4], look: [0.7, 2.3, -31.5], pull: 2 },
+  { p: 0.215, pos: [-0.9, 2, -36], look: [1.5, 2.2, -50] },
+];
+
+PAVILIONS.forEach((v, i) => {
+  const s = v.side;
+  KEYS.push(
+    { p: v.rest - 0.012, pos: [-1.9 * s, 2.05, v.z + 10.4], look: [4.6 * s, 2.75, v.z - 1.2], pull: 1.8, turn: 1.5 * s },
+    { p: v.rest + 0.018, pos: [-2.1 * s, 2.05, v.z + 8.6], look: [5.2 * s, 2.7, v.z - 1.6], pull: 1.8, turn: 1.5 * s }
+  );
+  if (i < PAVILIONS.length - 1) {
+    KEYS.push({ p: v.rest + 0.064, pos: [-0.3 * s, 2, v.z - 3.8], look: [-1.6 * s, 2.5, v.z - 16] });
+  }
+});
+
+KEYS.push(
+  { p: 0.66, pos: [0, 2, -112.5], look: [0, 2.3, -128] },
+  { p: 0.705, pos: [0, 2.2, -122], look: [0, 2.9, -140] },
+  { p: 0.755, pos: [0, 3.3, -131.5], look: [0, 3.2, -148], pull: 10 },
+  { p: 0.782, pos: [0, 4.1, -133.5], look: [0, 3.5, -149], pull: 10 },
+  { p: 0.822, pos: [0, 9, -149], look: [0, 6.6, -174] },
+  { p: 0.872, pos: [0, 6.2, -160], look: [0, 7, -186], pull: 6, shift: -3.4 },
+  { p: 0.9, pos: [0, 5.6, -162.5], look: [0, 6.8, -186], pull: 5, shift: -3.4 },
+  { p: 0.94, pos: [0, 2.6, -181], look: [0, 2.8, -205] },
+  { p: 1, pos: [0, 2.1, -196], look: [0, 4.4, -216], pull: 2, shift: -4 }
+);
+
+/**
+ * Monotone cubic (Fritsch-Carlson). Velocity is continuous through every key,
+ * so the walk never brakes to a halt between stops, and it never overshoots.
+ */
+function monotone(xs: number[], ys: number[]) {
+  const n = xs.length;
+  const d: number[] = [];
+  const m: number[] = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i - 1] * d[i] > 0) {
+      const h0 = xs[i] - xs[i - 1];
+      const h1 = xs[i + 1] - xs[i];
+      const w1 = 2 * h1 + h0;
+      const w2 = h1 + 2 * h0;
+      m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+    }
+  }
+  m[n - 1] = d[n - 2] * 0.35; // settle gently at the very end
+  return (x: number) => {
+    if (x <= xs[0]) return ys[0];
+    if (x >= xs[n - 1]) return ys[n - 1];
+    let i = 0;
+    while (x > xs[i + 1]) i++;
+    const h = xs[i + 1] - xs[i];
+    const t = (x - xs[i]) / h;
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return (
+      (2 * t3 - 3 * t2 + 1) * ys[i] +
+      (t3 - 2 * t2 + t) * h * m[i] +
+      (-2 * t3 + 3 * t2) * ys[i + 1] +
+      (t3 - t2) * h * m[i + 1]
+    );
+  };
+}
+
+const px = KEYS.map((k) => k.p);
+const curves = [
+  ...[0, 1, 2].map((a) => monotone(px, KEYS.map((k) => k.pos[a]))),
+  ...[0, 1, 2].map((a) => monotone(px, KEYS.map((k) => k.look[a]))),
+  monotone(px, KEYS.map((k) => k.pull ?? 0)),
+  monotone(px, KEYS.map((k) => k.shift ?? 0)),
+  monotone(px, KEYS.map((k) => k.turn ?? 0)),
+];
+
+type Vec = { x: number; y: number; z: number };
+
+/** Writes camera position and look-at target for progress p. `narrow` is 0 (wide) .. 1 (phone). */
+export function samplePath(p: number, narrow: number, pos: Vec, look: Vec) {
+  pos.x = curves[0](p);
+  pos.y = curves[1](p);
+  pos.z = curves[2](p);
+  look.x = curves[3](p) + curves[7](p) * (1 - narrow) + curves[8](p) * narrow;
+  look.y = curves[4](p);
+  look.z = curves[5](p);
+  const pull = curves[6](p) * narrow;
+  if (pull > 0.001) {
+    const dx = pos.x - look.x;
+    const dy = pos.y - look.y;
+    const dz = pos.z - look.z;
+    const l = Math.hypot(dx, dy, dz) || 1;
+    // centre the subject as we back off, so it fills a phone screen
+    pos.x = (pos.x + (dx / l) * pull) * (1 - narrow * 0.35);
+    pos.y += Math.max(0, (dy / l) * pull) + pull * 0.05;
+    pos.z += (dz / l) * pull;
+  }
+}

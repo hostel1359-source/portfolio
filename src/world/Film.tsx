@@ -21,6 +21,7 @@ class Grade extends Effect {
       const mat3 TO20 = mat3(0.6274, 0.0691, 0.0164, 0.3293, 0.9195, 0.0880, 0.0433, 0.0113, 0.8956);
       const mat3 FROM20 = mat3(1.6605, -0.1246, -0.0182, -0.5876, 1.1329, -0.1006, -0.0728, -0.0083, 1.1187);
       float grainOf(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+      float tone(vec3 c){ float l = dot(c, vec3(0.2126, 0.7152, 0.0722)) * uExposure; return l / (1.0 + l); }
       #ifdef SOFT
       void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){
         vec3 c = max(inputColor.rgb, 0.0) * uExposure * 0.72;
@@ -30,6 +31,12 @@ class Grade extends Effect {
       #else
       void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){
         vec3 c = max(inputColor.rgb, 0.0) * uExposure;
+        // bring out fine detail: compare each pixel with its neighbours, gently, and never enough to ring
+        vec2 px = texelSize;
+        float mid = tone(texture2D(inputBuffer, uv).rgb);
+        float near = (tone(texture2D(inputBuffer, uv + vec2(px.x, 0.0)).rgb) + tone(texture2D(inputBuffer, uv - vec2(px.x, 0.0)).rgb)
+                    + tone(texture2D(inputBuffer, uv + vec2(0.0, px.y)).rgb) + tone(texture2D(inputBuffer, uv - vec2(0.0, px.y)).rgb)) * 0.25;
+        c *= clamp(1.0 + 0.9 * (mid - near) / max(mid, 0.06), 0.84, 1.2);
         vec2 q = uv - 0.5;
         c *= mix(1.0, smoothstep(1.05, 0.22, length(q * vec2(1.0, 0.86))), 0.42);
         // film response: highlights roll off and lose colour instead of clipping

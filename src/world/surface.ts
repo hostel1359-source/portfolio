@@ -125,8 +125,8 @@ const KINDS = {
       float broad = F(u, ivec2(3, 3), 5, 3), mid = F(u, ivec2(14, 14), 5, 9), brush = F(u, ivec2(3, 420), 3, 27);
       float pat = smoothstep(0.05, 0.6, broad + mid * 0.45);
       h = brush * 0.00012 + mid * 0.00012;
-      alb = mix(vec3(0.60, 0.43, 0.275), vec3(0.26, 0.175, 0.115), pat * 0.75) * (1.0 + brush * 0.1);
-      r = 0.27 + pat * 0.2 + brush * 0.12 + mid * 0.07; ao = 1.0;`,
+      alb = mix(vec3(0.74, 0.52, 0.31), vec3(0.34, 0.225, 0.14), pat * 0.55) * (1.0 + brush * 0.08);
+      r = 0.19 + pat * 0.17 + brush * 0.08 + mid * 0.05; ao = 1.0;`,
   },
   linen: {
     size: [0.5, 0.5], px: [1024, 1024],
@@ -163,16 +163,28 @@ export const noiseMap = { value: blank() as THREE.Texture };
 /** Slopes of a patch of open water. */
 export const waveMap = { value: blank() as THREE.Texture };
 
-export function bakeSurfaces(gl: THREE.WebGLRenderer, div: number) {
-  const scene = new THREE.Scene();
+/**
+ * Compiles every bake shader side by side (one after the other used to freeze the page for seconds), then draws.
+ * `air` resolves first, with the noise the sky needs; `done` when every surface is in place.
+ */
+export function bakeSurfaces(gl: THREE.WebGLRenderer, div: number, sky: THREE.Material) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  const plane = new THREE.PlaneGeometry(2, 2);
+  const quad = new THREE.Mesh(plane);
   quad.frustumCulled = false;
-  scene.add(quad);
-  const before = gl.getRenderTarget();
+  const stage = new THREE.Scene();
+  stage.add(quad);
 
-  const run = (w: number, h: number, fragmentShader: string, aniso = 16) => {
-    const t = new THREE.WebGLRenderTarget(w, h, {
+  const shader = (fragmentShader: string, uniforms: Record<string, THREE.IUniform> = {}) =>
+    new THREE.ShaderMaterial({
+      uniforms,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `precision highp float; precision highp int; varying vec2 vU; ${fragmentShader}`,
+    });
+  const picture = (w: number, h: number, aniso = 16) =>
+    new THREE.WebGLRenderTarget(w, h, {
       depthBuffer: false,
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
@@ -181,45 +193,34 @@ export function bakeSurfaces(gl: THREE.WebGLRenderer, div: number) {
       wrapT: THREE.RepeatWrapping,
       anisotropy: aniso,
     });
-    const mat = new THREE.ShaderMaterial({
-      depthTest: false,
-      depthWrite: false,
-      vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `precision highp float; precision highp int; varying vec2 vU; ${LIB} ${fragmentShader}`,
-    });
+  const draw = (mat: THREE.Material, t: THREE.WebGLRenderTarget) => {
+    const before = gl.getRenderTarget();
     quad.material = mat;
     gl.setRenderTarget(t);
-    gl.render(scene, cam);
-    mat.dispose();
+    gl.render(stage, cam);
+    gl.setRenderTarget(before);
     return t.texture;
   };
+  const compile = (mats: THREE.Material[]) => {
+    const all = new THREE.Scene();
+    for (const m of mats) all.add(new THREE.Mesh(plane, m));
+    const before = gl.getRenderTarget();
+    const any = new THREE.WebGLRenderTarget(4, 4);
+    gl.setRenderTarget(any); // shaders differ between screen and picture
+    const ready = gl.compileAsync(all, cam).catch(() => null);
+    gl.setRenderTarget(before);
+    any.dispose();
+    return ready;
+  };
 
-  for (const key of Object.keys(KINDS) as Kind[]) {
-    const { size, px, body } = KINDS[key];
-    const w = px[0] / div;
-    const h = px[1] / div;
-    const fn = `const vec2 S = vec2(${size[0].toFixed(3)}, ${size[1].toFixed(3)});
-      void surf(vec2 u, out float h, out vec3 alb, out float r, out float ao){ vec2 m = u * S; ${body} }`;
-    surfaces[key].a.value = run(w, h, `${fn}
-      void main(){ float h, r, ao; vec3 c; surf(vU, h, c, r, ao); gl_FragColor = vec4(sqrt(clamp(c, 0.0, 1.0)), clamp(r, 0.04, 1.0)); }`);
-    surfaces[key].n.value = run(w, h, `${fn}
-      void main(){
-        vec2 e = 1.0 / vec2(${w}.0, ${h}.0); float h0, hx, hy, r, ao, t; vec3 c;
-        surf(vU + vec2(e.x, 0.0), hx, c, r, t); surf(vU + vec2(0.0, e.y), hy, c, r, t); surf(vU, h0, c, r, ao);
-        vec3 n = normalize(vec3((h0 - hx) / (e.x * S.x), (h0 - hy) / (e.y * S.y), 1.0));
-        gl_FragColor = vec4(n.xy * 0.5 + 0.5, clamp(ao, 0.0, 1.0), 1.0);
-      }`);
-  }
-
-  noiseMap.value = run(1024 / div, 1024 / div, `
+  const noise = shader(`${LIB}
     void main(){
       float b = F(vU, ivec2(4), 8, 3) * 0.95 + 0.5;
       float w = 0.0, a = 0.55; ivec2 n = ivec2(7);
       for (int i = 0; i < 4; i++) { w += a * (1.0 - C(vU, n, 40 + i).x); n *= 2; a *= 0.5; }
       gl_FragColor = vec4(sat(b), sat(w * 1.25 - 0.15), sat(F(vU, ivec2(48), 4, 80) + 0.5), sat(F(vU, ivec2(2), 5, 120) + 0.5));
-    }`, 4);
-
-  waveMap.value = run(512, 512, `
+    }`);
+  const wave = shader(`${LIB}
     void main(){
       vec2 g = vec2(0.0);
       for (int i = 0; i < 56; i++) {
@@ -233,7 +234,57 @@ export function bakeSurfaces(gl: THREE.WebGLRenderer, div: number) {
       }
       gl_FragColor = vec4(clamp(g * 0.052 + 0.5, 0.0, 1.0), 0.0, 1.0);
     }`);
+  // relief is drawn as heights first; one small shader turns any of them into slopes
+  const slope = shader(
+    `uniform sampler2D tH; uniform vec2 uS;
+    void main(){
+      ivec2 n = textureSize(tH, 0), p = ivec2(gl_FragCoord.xy);
+      vec2 c = texelFetch(tH, p, 0).xy;
+      float hx = texelFetch(tH, ivec2((p.x + 1) % n.x, p.y), 0).x, hy = texelFetch(tH, ivec2(p.x, (p.y + 1) % n.y), 0).x;
+      vec3 s = normalize(vec3((c.x - hx) / 200.0 * float(n.x) / uS.x, (c.x - hy) / 200.0 * float(n.y) / uS.y, 1.0));
+      gl_FragColor = vec4(s.xy * 0.5 + 0.5, clamp(c.y, 0.0, 1.0), 1.0);
+    }`,
+    { tH: { value: null }, uS: { value: new THREE.Vector2() } }
+  );
+  const kinds = (Object.keys(KINDS) as Kind[]).map((key) => {
+    const { size, body } = KINDS[key];
+    const mat = shader(
+      `${LIB}
+      uniform float uRelief;
+      const vec2 S = vec2(${size[0].toFixed(3)}, ${size[1].toFixed(3)});
+      void main(){
+        vec2 u = vU, m = vU * S; float h = 0.0, r = 1.0, ao = 1.0; vec3 alb = vec3(0.0); ${body}
+        gl_FragColor = uRelief > 0.5 ? vec4(h * 200.0, ao, 0.0, 1.0) : vec4(sqrt(clamp(alb, 0.0, 1.0)), clamp(r, 0.04, 1.0));
+      }`,
+      { uRelief: { value: 0 } }
+    );
+    return { key, mat };
+  });
 
-  gl.setRenderTarget(before);
-  quad.geometry.dispose();
+  const first = compile([noise, wave, slope, sky]);
+  const rest = compile(kinds.map((k) => k.mat));
+
+  const air = first.then(() => {
+    noiseMap.value = draw(noise, picture(1024 / div, 1024 / div, 4));
+    waveMap.value = draw(wave, picture(512, 512));
+  });
+  const done = Promise.all([air, rest]).then(() => {
+    for (const { key, mat } of kinds) {
+      const { px, size } = KINDS[key];
+      const w = px[0] / div;
+      const h = px[1] / div;
+      mat.uniforms.uRelief.value = 0;
+      surfaces[key].a.value = draw(mat, picture(w, h));
+      const relief = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      mat.uniforms.uRelief.value = 1;
+      slope.uniforms.tH.value = draw(mat, relief);
+      slope.uniforms.uS.value.set(size[0], size[1]);
+      surfaces[key].n.value = draw(slope, picture(w, h));
+      relief.dispose();
+      mat.dispose();
+    }
+    [noise, wave, slope].forEach((m) => m.dispose());
+    plane.dispose();
+  });
+  return { air, done };
 }

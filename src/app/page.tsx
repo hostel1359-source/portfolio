@@ -12,7 +12,9 @@ import Header from '@/ui/Header';
 import Intro from '@/ui/Intro';
 import RoomPanel from '@/ui/RoomPanel';
 
-const World = dynamic(() => import('@/world/World'), { ssr: false });
+const load = () => import('@/world/World');
+if (typeof window !== 'undefined') load(); // do not wait for the page to come alive first
+const World = dynamic(load, { ssr: false });
 
 function canDraw3D() {
   try {
@@ -37,6 +39,8 @@ export default function HomePage() {
       setWebgl(false);
       return;
     }
+    // without a graphics card every redraw of the globe is time taken from building the scene
+    if (rt.soft) (window as unknown as { __calm?: () => void }).__calm?.();
     window.history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
 

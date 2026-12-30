@@ -196,12 +196,17 @@ body {
 .repos span { color: rgb(240 236 228 / 0.78); }
 .repos em { font-style: normal; font-weight: 500; }
 
-/* ---------- while the world loads: the colours of its first sky ---------- */
-.intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: end center; padding-bottom: 12vh; background: linear-gradient(#2f4766, #6d7588 34%, #a78f82 52%, #3a4d60 54%, #14273a); }
+/* ---------- while the world loads: the name under a turning globe ---------- */
+.intro {
+  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(120% 62% at 50% 104%, rgb(214 138 84 / 0.5), rgb(122 84 84 / 0.24) 46%, transparent 76%), linear-gradient(#0a1220, #14243a 58%, #24344a);
+}
 .intro[data-open] { opacity: 0; transition: opacity 0.8s ease; pointer-events: none; }
-.intro i { width: 120px; height: 2px; overflow: hidden; background: rgb(255 255 255 / 0.18); }
-.intro i::after { content: ''; display: block; width: 40%; height: 100%; background: var(--bone); animation: load 1.3s ease-in-out infinite alternate; }
-@keyframes load { from { transform: translateX(0); } to { transform: translateX(150%); } }
+.intro__globe { position: relative; width: clamp(150px, 26vmin, 220px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgb(120 160 210 / 0.3), rgb(30 52 84 / 0.34) 52%, rgb(8 14 26 / 0.5) 72%); box-shadow: 0 0 70px rgb(110 160 220 / 0.2), inset 8px 8px 26px rgb(255 214 170 / 0.14); }
+.intro__globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro__name { margin-top: clamp(26px, 4.5vh, 44px); padding-left: 0.42em; font-size: clamp(1.7rem, 4.6vw, 3.1rem); font-weight: 600; font-stretch: 125%; line-height: 1; letter-spacing: 0.42em; text-transform: uppercase; }
+.intro i { width: 180px; height: 2px; margin-top: clamp(22px, 3.6vh, 34px); overflow: hidden; background: rgb(255 255 255 / 0.18); }
+.intro b { display: block; height: 100%; background: var(--bronze); transform: scaleX(0.08); transform-origin: 0 50%; transition: transform 0.7s ease-out; }
 
 /* ---------- plain page ---------- */
 .plain { max-width: 44rem; margin: 0 auto; padding: 12vh 24px; }

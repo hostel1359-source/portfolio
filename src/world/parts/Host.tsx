@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { HOST } from '../layout';
+import { HOST, HOST_FILE } from '../layout';
 import { damp, pbr, smooth } from '../materials';
 import { rt } from '../store';
 
@@ -30,9 +30,19 @@ const JOINTS: Joints = {
   hand: [-0.452, 1.556, 0.118],
 };
 
+const scaled = (from: Int16Array | Int8Array, by: number) => {
+  const out = new Float32Array(from.length);
+  for (let i = 0; i < out.length; i++) out[i] = from[i] / by;
+  return out;
+};
+
 /** public/host.dat: gzip of [header length, JSON header, packed attributes]. */
 async function load(signal: AbortSignal) {
-  const res = await fetch('/host.dat', { signal });
+  // asked for by the loading screen, before any of this code had arrived
+  const w = window as unknown as { __host?: Promise<Response | null> };
+  const early = w.__host;
+  w.__host = undefined;
+  const res = (await early) ?? (await fetch(HOST_FILE, { signal }));
   if (!res.ok || !res.body) throw new Error('host.dat');
   const buf = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const n = new DataView(buf).getUint32(0, true);
@@ -40,6 +50,7 @@ async function load(signal: AbortSignal) {
   const at = 4 + n;
   const out: Record<string, THREE.BufferGeometry> = {};
   for (const p of head.parts) {
+    await new Promise((r) => setTimeout(r)); // a piece at a time: the scene may already be moving
     const g = new THREE.BufferGeometry();
     const raw = new Int16Array(buf, at + p.pos, p.count * 3);
     const uvs = new Int16Array(buf, at + p.uv, p.count * 2);
@@ -49,10 +60,10 @@ async function load(signal: AbortSignal) {
       const ao = tint[i * 4 + 3] / 255;
       for (let k = 0; k < 3; k++) col[i * 4 + k] = Math.round((tint[i * 4 + k] / 255) ** 2 * ao * 255);
     }
-    g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(raw, (v) => v / 16000), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(new Int8Array(buf, at + p.nor, p.count * 3), (v) => v / 127), 3));
+    g.setAttribute('position', new THREE.BufferAttribute(scaled(raw, 16000), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(scaled(new Int8Array(buf, at + p.nor, p.count * 3), 127), 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
-    g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(uvs, (v) => v / 8000), 2));
+    g.setAttribute('uv', new THREE.BufferAttribute(scaled(uvs, 8000), 2));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(buf, at + p.si, p.count * 4), 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(buf, at + p.sw, p.count * 4), 4, true));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, at + p.idx, p.tris * 3), 1));
@@ -137,7 +148,7 @@ export default function Host() {
       return m;
     });
     root.position.set(HOST.x, 0, HOST.z);
-    return { root, meshes, hips, chest, head, upper, fore, hand, yaw: 0, ready: false };
+    return { root, meshes, hips, chest, head, upper, fore, hand, yaw: 0, ready: false, sent: false, queue: [] as [THREE.SkinnedMesh, THREE.BufferGeometry][] };
   }, []);
 
   useEffect(() => {
@@ -148,9 +159,8 @@ export default function Host() {
           const g = geo[m.name];
           if (!g) return;
           if (rt.soft) coarse(g, m.name === 'teeth' || m.name === 'frame' || m.name === 'lens' ? 0.006 : 0.016);
-          m.geometry = g;
+          h.queue.push([m, g]);
         });
-        h.ready = true;
       })
       .catch(() => {
         /* without him the walk still works */
@@ -159,6 +169,21 @@ export default function Host() {
   }, [h]);
 
   useFrame(({ camera }, dt) => {
+    if (!h.ready) {
+      // hand the graphics card one piece per frame, drawn empty, so that he never makes the picture stutter
+      h.meshes.forEach((m) => m.geometry.setDrawRange(0, 0));
+      const next = h.queue.shift();
+      if (next) {
+        next[0].geometry = next[1];
+        next[1].setDrawRange(0, 0);
+        h.sent = true;
+      } else if (h.sent) {
+        h.meshes.forEach((m) => m.geometry.setDrawRange(0, Infinity));
+        h.ready = true;
+      }
+      h.root.visible = h.sent;
+      if (!h.ready) return;
+    }
     const seen = h.ready && rt.p < 0.165 && (rt.reduced || rt.p > 0.0015); // out of sight until the name starts to part
     h.root.visible = seen;
     if (!seen) return;

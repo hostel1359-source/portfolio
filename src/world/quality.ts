@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * One dial for how much work a frame is. The scene, the light and the motion are the same at every
- * step; only sharpness and the finest effects change. Picked by timing real frames behind the title
- * card, then watched for the rest of the visit.
+ * step; only sharpness and the finest effects change. Picked by timing real frames behind the loading
+ * screen, then watched for the rest of the visit.
  */
 export interface Level {
   /** most pixels to draw, in millions, and the most per screen pixel */
@@ -23,12 +23,13 @@ export interface Level {
 }
 
 export const LEVELS: Level[] = [
+  { mega: 5.2, ratio: 1.75, samples: 4, ao: true, mirror: 1536, mirrorEvery: 1, shadow: 4096, shadowEvery: 2, clouds: 10, greens: 1 },
   { mega: 3.2, ratio: 1.5, samples: 4, ao: true, mirror: 1152, mirrorEvery: 2, shadow: 4096, shadowEvery: 2, clouds: 9, greens: 1 },
   { mega: 2.6, ratio: 1.35, samples: 4, ao: false, mirror: 960, mirrorEvery: 2, shadow: 4096, shadowEvery: 2, clouds: 8, greens: 1 },
   { mega: 1.9, ratio: 1.1, samples: 4, ao: false, mirror: 768, mirrorEvery: 2, shadow: 2048, shadowEvery: 2, clouds: 7, greens: 0.85 },
   { mega: 1.35, ratio: 1, samples: 2, ao: false, mirror: 512, mirrorEvery: 2, shadow: 2048, shadowEvery: 3, clouds: 5, greens: 0.7 },
   { mega: 0.9, ratio: 1, samples: 2, ao: false, mirror: 384, mirrorEvery: 3, shadow: 1024, shadowEvery: 3, clouds: 4, greens: 0.55 },
-  { mega: 0.6, ratio: 0.85, samples: 0, ao: false, mirror: 0, mirrorEvery: 3, shadow: 1024, shadowEvery: 4, clouds: 3, greens: 0.4 },
+  { mega: 0.6, ratio: 0.85, samples: 0, ao: false, mirror: 256, mirrorEvery: 4, shadow: 1024, shadowEvery: 4, clouds: 3, greens: 0.4 },
   { mega: 0.38, ratio: 0.7, samples: 0, ao: false, mirror: 0, mirrorEvery: 4, shadow: 1024, shadowEvery: 6, clouds: 2, greens: 0.3 },
   // no graphics card at all: see rt.soft
   { mega: 0.24, ratio: 0.55, samples: 0, ao: false, mirror: 0, mirrorEvery: 9, shadow: 512, shadowEvery: 40, clouds: 1, greens: 0.15 },

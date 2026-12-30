@@ -198,3 +198,6 @@ export function samplePath(p: number, narrow: number, pos: Vec, look: Vec) {
     pos.z += (dz / l) * pull;
   }
 }
+
+/** The man's model. Browsers keep it for good, so change the number when the file changes. */
+export const HOST_FILE = '/host.dat?v=1';

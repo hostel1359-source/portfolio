@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  headers: async () => [{ source: '/host.dat', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }],
   transpilePackages: ['three', 'maath'],
   images: {
     remotePatterns: [

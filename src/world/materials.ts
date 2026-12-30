@@ -176,7 +176,7 @@ export function pbr(kind: Kind | null, o: Opts = {}) {
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-        float cav = 1.0, damp_ = 0.0;
+        float cav = 1.0, damp_ = 0.0, wet_ = 0.0;
         #ifdef SURF
           vec4 sA = texture2D(tA, vS / uS); vec4 sN = texture2D(tN, vS / uS);
           float wallness = 1.0 - smoothstep(0.3, 0.7, abs(normalize(vNw).y));
@@ -188,20 +188,25 @@ export function pbr(kind: Kind | null, o: Opts = {}) {
           damp_ = smoothstep(0.32, -0.12, vWp.y + (macro - 0.5) * 0.4) * wallness;
           diffuseColor.rgb *= 1.0 - damp_ * 0.55;
           cav = sN.b;
+          #ifdef FLOOR
+            // last night's rain: shallow pools between the drier slabs
+            wet_ = smoothstep(0.44, 0.53, texture2D(tNoise, vWp.xz * 0.043 + 0.17).r + (sN.b - 1.0) * 0.12) * smoothstep(0.6, 0.95, normalize(vNw).y);
+            diffuseColor.rgb *= 1.0 - wet_ * 0.42;
+          #endif
         #endif`
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
         #ifdef SURF
-          roughnessFactor = clamp(roughnessFactor * sA.a * (1.0 - damp_ * 0.6), 0.05, 1.0);
+          roughnessFactor = clamp(roughnessFactor * sA.a * (1.0 - damp_ * 0.6) * (1.0 - wet_ * 0.82), 0.05, 1.0);
         #endif`
       )
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
         #ifdef SURF
-          vec3 nm; nm.xy = (sN.xy * 2.0 - 1.0) * uBump; nm.z = sqrt(max(0.05, 1.0 - dot(nm.xy, nm.xy)));
+          vec3 nm; nm.xy = (sN.xy * 2.0 - 1.0) * uBump * (1.0 - wet_ * 0.88); nm.z = sqrt(max(0.05, 1.0 - dot(nm.xy, nm.xy)));
           normal = normalize(frameOf(-vViewPosition, normal, vS) * nm);
           // relief too fine for the pixel becomes roughness, not sparkle
           vec3 dn = fwidth(normal); roughnessFactor = sqrt(min(1.0, roughnessFactor * roughnessFactor + min(dot(dn, dn) * 0.35, 0.45)));
@@ -226,11 +231,11 @@ export function pbr(kind: Kind | null, o: Opts = {}) {
           float up = smoothstep(0.6, 0.95, vNw.y);
           float ndv = max(dot(toCam, vec3(0.0, 1.0, 0.0)), 0.0);
           vec4 mv = uMirrorM * vec4(vWp, 1.0); vec2 mc = mv.xy / mv.w + fn.xz * vec2(0.05, 0.09);
-          float blur = 1.2 + roughnessFactor * 5.5;
+          float blur = mix(1.2, 0.3, wet_) + roughnessFactor * mix(5.5, 3.0, wet_);
           vec3 seen = vec3(0.0);
           if (uMirror > 0.5) for (int i = 0; i < 5; i++) { float k = float(i) - 2.0; seen += textureLod(tMirror, mc + vec2(0.0, k * 0.0035 * blur), blur).rgb; }
           seen = min(seen * 0.2, vec3(6.0));
-          float fr = 0.045 + (1.0 - roughnessFactor * 0.55 - 0.045) * pow(1.0 - ndv, 5.0);
+          float fr = mix(0.09, 0.3, wet_) + (1.0 - roughnessFactor * 0.55 - 0.06) * pow(1.0 - ndv, mix(4.4, 3.4, wet_));
           outgoingLight = mix(outgoingLight, totalDiffuse + reflectedLight.directSpecular * 0.6 + seen * fr * cav, up * uMirror);
         #endif
         #ifdef WASH

@@ -26,12 +26,12 @@ interface Hour {
 
 const HOURS: Hour[] = [
   { // first light, low over the sea to the left, raking across the name
-    p: 0, zenith: '#33557f', mid: '#8b9db4', horizon: '#eac3a0', glow: '#ff9a4c', skyI: 0.72, glowI: 1.25, sun: '#ffb677', sunI: 7.2, envI: 1.05,
-    water: '#12303c', orb: [-126, 15], size: 0.012, haze: 0.0021, cloud: 0.56, exposure: 1.3, night: 0,
+    p: 0, zenith: '#33557f', mid: '#8b9db4', horizon: '#eac3a0', glow: '#ff9a4c', skyI: 0.72, glowI: 1.25, sun: '#ffb677', sunI: 7.2, envI: 1.15,
+    water: '#12303c', orb: [-126, 15], size: 0.012, haze: 0.0012, cloud: 0.56, exposure: 1.36, night: 0,
   },
   { // clear morning
     p: 0.16, zenith: '#27568f', mid: '#6f9ac6', horizon: '#d5dedf', glow: '#ffe2b0', skyI: 0.82, glowI: 0.7, sun: '#ffe3bd', sunI: 8.6, envI: 0.95,
-    water: '#0f3b49', orb: [-122, 30], size: 0.011, haze: 0.0011, cloud: 0.54, exposure: 1.0, night: 0,
+    water: '#0f3b49', orb: [-122, 30], size: 0.011, haze: 0.0009, cloud: 0.54, exposure: 1.12, night: 0,
   },
   { // high sun
     p: 0.41, zenith: '#1f4f8c', mid: '#5f90c4', horizon: '#c9d9e2', glow: '#fff1d6', skyI: 0.86, glowI: 0.55, sun: '#fff0d9', sunI: 9, envI: 0.92,
@@ -174,6 +174,7 @@ export function bakeSkylight(gl: THREE.WebGLRenderer, skyMaterial: THREE.Materia
     setHour(h.p);
     return pm.fromScene(scene, 0, 0.1, 100).texture;
   });
+  envs.length = 0;
   envs.push(...out);
   pm.dispose();
   ball.geometry.dispose();

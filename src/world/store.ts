@@ -78,6 +78,11 @@ export function useUI<T>(pick: (s: UI) => T): T {
   );
 }
 
+/** How far loading has come, 0..1, shown by the line on the loading screen. */
+export function progress(x: number) {
+  document.getElementById('load')?.style.setProperty('transform', `scaleX(${x})`);
+}
+
 export function goTo(p: number) {
   if (getUI().phase !== 'path') return;
   const max = rt.max;
